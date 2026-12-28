@@ -68,7 +68,7 @@ export const PayslipsScreen: React.FC = () => {
         {payslips.map((slip, i) => (
           <View key={slip.employee + i} style={{marginBottom: 14}}>
             <View style={{height: payslipHeight(slip, scale), width: PAYSLIP_WIDTH * scale, alignSelf: 'flex-start', overflow: 'hidden'}}>
-              <View style={{position: 'absolute', top: 0, right: 0, transform: [{scale}]}}>
+              <View style={{position: 'absolute', top: -((payslipHeight(slip) * (1 - scale)) / 2), right: -((PAYSLIP_WIDTH * (1 - scale)) / 2), transform: [{scale}]}}>
                 <View ref={r => { exportRefs.current[i] = r; }} collapsable={false} style={{backgroundColor: '#fff'}}>
                   <PayslipCard slip={slip} index={i + 1} month={month} year={year} />
                 </View>
