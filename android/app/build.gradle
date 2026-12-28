@@ -48,6 +48,8 @@ react {
     // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
     if (System.getProperty("os.arch") == "aarch64" && file("../../scripts/hermesc-wrapper.sh").exists()) {
         hermesCommand = file("../../scripts/hermesc-wrapper.sh").absolutePath
+    } else if (["amd64", "x86_64"].contains(System.getProperty("os.arch"))) {
+        hermesCommand = file("../../node_modules/hermes-compiler/hermesc/linux64-bin/hermesc").absolutePath
     }
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
