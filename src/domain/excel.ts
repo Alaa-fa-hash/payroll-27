@@ -152,38 +152,101 @@ export const buildDeductionsReport = (result: MonthResult, source: string) => {
 
 export const buildEntitlementsReport = (result: MonthResult, source: string) => {
   const wb = XLSX.utils.book_new();
-  const ws = newSheet('تقرير المستحقين', 5);
-  addTitle(ws, `تقرير رواتب الموظفين عن شهر ${monthLabel(result.month, result.year)} مع عمولة المندوبين`, 5);
-  ['الموظف', '', 'الإجمالي', 'تفصيلي', 'البيان'].forEach((h, i) => put(ws, 1, i, {v: h, s: headerStyle}));
-  let r = 2;
+  const ws = newSheet('صافي راتب الموظفين', 4);
+  const palette = {
+    oliveDark: '1B4332', oliveMid: '264638', beigeLight: 'F4F1EA', subtitleText: 'D8E2DC',
+    sectionFill: 'E6EFEA', blockFillPrimaryGroup: 'EFECE3', blockFillSecondaryGroup: 'F4F1EA',
+    subtotalFill: 'F0EDE4', detailRowEven: 'FFFFFF', detailRowOdd: 'FAF9F6',
+    borderCream: 'D5CBB8', accentGold: 'B59148', textDark: '1B2E24',
+  };
+  const edge = {style: 'thin', color: {rgb: palette.borderCream}};
+  const reportStyle = (
+    fill: string,
+    {bold = false, horizontal = 'right', color = palette.textDark, size = 10, number = false}: {
+      bold?: boolean; horizontal?: 'right' | 'center'; color?: string; size?: number; number?: boolean;
+    } = {},
+  ): object => ({
+    font: {name: 'Calibri', sz: size, bold, color: {rgb: color}},
+    fill: {patternType: 'solid', fgColor: {rgb: fill}},
+    alignment: {horizontal, vertical: 'center', wrapText: true, readingOrder: 2},
+    border: {top: edge, bottom: edge, left: edge, right: edge},
+    ...(number ? {numFmt: '#,##0'} : {}),
+  });
+  const mergeRow = (row: number, text: string, style: object) => {
+    for (let c = 0; c < 4; c++) put(ws, row, c, {v: c === 0 ? text : '', s: style});
+    ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: row, c: 0}, e: {r: row, c: 3}}];
+  };
+  const mergeColumn = (start: number, end: number, col: number, value: string | number, style: object, formula?: string) => {
+    for (let row = start; row <= end; row++) put(ws, row, col, {v: row === start ? value : '', s: style});
+    if (formula && typeof value === 'number') putFormula(ws, start, col, value, formula, style);
+    ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: start, c: col}, e: {r: end, c: col}}];
+  };
+
+  mergeRow(0, 'صافي راتب الموظفين', reportStyle(palette.oliveDark, {bold: true, horizontal: 'center', color: palette.beigeLight, size: 15}));
+  mergeRow(1, `كشف تفصيلي لشهر ${monthLabel(result.month, result.year)}`, reportStyle(palette.oliveMid, {bold: true, horizontal: 'center', color: palette.subtitleText, size: 11}));
+  mergeRow(2, 'بيانات الموظفين وتفاصيل الرواتب المستحقة حسب تقرير HR', reportStyle(palette.sectionFill, {bold: true, horizontal: 'center', color: palette.oliveDark, size: 11}));
+  ['اسم الموظف', 'تفاصيل الاستحقاقات', 'بيان التفصيل', 'مجموع الاستحقاقات'].forEach((heading, col) =>
+    put(ws, 3, col, {v: heading, s: reportStyle(palette.blockFillPrimaryGroup, {bold: true, horizontal: col === 0 || col === 3 ? 'center' : 'right', color: palette.oliveDark})}));
+  ws['!rows']![0] = {hpt: 30};
+  ws['!rows']![1] = {hpt: 23};
+  ws['!rows']![2] = {hpt: 25};
+  ws['!rows']![3] = {hpt: 23};
+
+  let r = 4;
+  const subtotalRows: number[] = [];
   let reportTotal = 0;
   const byName = new Map(result.employees.map(row => [row.emp.name, row]));
-  result.payslips.forEach(p => {
-    const row = byName.get(p.employee);
-    const items: {label: string; amount: number}[] = [];
+  result.payslips.forEach((p, employeeIndex) => {
+    const employee = byName.get(p.employee);
     const extras = p.entitlements.slice(1);
-    const total = row ? row.reportEntitlements : p.totalEntitlements;
-    const hrDue = total - extras.reduce((s, x) => s + x.amount, 0);
+    const total = employee ? employee.reportEntitlements : p.totalEntitlements;
+    const hrDue = total - extras.reduce((sum, item) => sum + item.amount, 0);
+    const items = [{label: 'الراتب المستحق حسب HR', amount: hrDue}, ...extras];
+    const firstDetailRow = r;
+    const subtotalRow = firstDetailRow + items.length;
+    const blockFill = employeeIndex % 2 === 0 ? palette.blockFillPrimaryGroup : palette.blockFillSecondaryGroup;
     reportTotal += total;
-    items.push({label: 'الراتب المستحق حسب HR', amount: hrDue});
-    extras.forEach(x => items.push(x));
-    put(ws, r, 0, {v: p.employee, s: textStyle(true)});
-    put(ws, r, 2, {v: total, s: moneyStyle(true)});
-    ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r, c: 0}, e: {r: r + items.length - 1, c: 1}}];
-    items.forEach(item => {
-      put(ws, r, 3, {v: item.amount, s: moneyStyle()});
-      put(ws, r, 4, {v: item.label, s: textStyle()});
-      r++;
+
+    items.forEach((item, itemIndex) => {
+      const row = firstDetailRow + itemIndex;
+      const detailFill = itemIndex % 2 === 0 ? palette.detailRowEven : palette.detailRowOdd;
+      put(ws, row, 1, {v: item.amount, s: reportStyle(detailFill, {number: true})});
+      put(ws, row, 2, {v: item.label, s: reportStyle(detailFill)});
+      ws['!rows']![row] = {hpt: 21};
     });
+
+    const subtotalExcelRow = subtotalRow + 1;
+    put(ws, subtotalRow, 1, {v: '', s: reportStyle(palette.subtotalFill, {bold: true, number: true})});
+    putFormula(ws, subtotalRow, 1, total, `SUM(B${firstDetailRow + 1}:B${subtotalRow})`, reportStyle(palette.subtotalFill, {bold: true, number: true}));
+    put(ws, subtotalRow, 2, {v: `مجموع مستحقات ${p.employee}`, s: reportStyle(palette.subtotalFill, {bold: true})});
+    const employeeBlockStyle = reportStyle(blockFill, {bold: true, horizontal: 'center', color: palette.oliveDark});
+    const referenceStyle = reportStyle(blockFill, {bold: true, horizontal: 'center', color: palette.oliveDark, number: true});
+    mergeColumn(firstDetailRow, subtotalRow, 0, p.employee, employeeBlockStyle);
+    mergeColumn(firstDetailRow, subtotalRow, 3, total, referenceStyle, `B${subtotalExcelRow}`);
+    ws['!rows']![subtotalRow] = {hpt: 23};
+    subtotalRows.push(subtotalRow);
+    r = subtotalRow + 1;
   });
-  const tr = r;
-  put(ws, tr, 0, {v: 'المجموع', s: textStyle(true)});
-  put(ws, tr, 2, {v: reportTotal, s: moneyStyle(true)});
-  put(ws, tr, 3, {v: '', s: textStyle()});
-  put(ws, tr, 4, {v: '', s: textStyle()});
-  finish(ws, tr + 1, 5);
-  ws['!views'] = [{RTL: true}];
-  XLSX.utils.book_append_sheet(wb, ws, 'تقرير المستحقين');
+
+  const grandTotalRow = r;
+  const grandFill = palette.oliveMid;
+  const grandStyle = reportStyle(grandFill, {bold: true, color: palette.beigeLight});
+  const grandNumberStyle = reportStyle(grandFill, {bold: true, horizontal: 'center', color: palette.beigeLight, number: true});
+  put(ws, grandTotalRow, 0, {v: 'المجموع الكلي', s: grandStyle});
+  put(ws, grandTotalRow, 1, {v: '', s: grandNumberStyle});
+  put(ws, grandTotalRow, 2, {v: '', s: grandStyle});
+  put(ws, grandTotalRow, 3, {v: '', s: grandNumberStyle});
+  const sumB = subtotalRows.length ? `SUM(${subtotalRows.map(row => `B${row + 1}`).join(',')})` : '0';
+  const sumD = subtotalRows.length ? `SUM(${subtotalRows.map(row => `D${row + 1}`).join(',')})` : '0';
+  putFormula(ws, grandTotalRow, 1, reportTotal, sumB, grandNumberStyle);
+  putFormula(ws, grandTotalRow, 3, reportTotal, sumD, grandNumberStyle);
+  ws['!rows']![grandTotalRow] = {hpt: 27};
+
+  ws['!ref'] = XLSX.utils.encode_range({s: {r: 0, c: 0}, e: {r: grandTotalRow, c: 3}});
+  ws['!cols'] = [{wch: 24}, {wch: 30}, {wch: 34}, {wch: 24}];
+  ws['!views'] = [{RTL: true, showGridLines: false}];
+  (ws as any)['!pageSetup'] = {paperSize: '9', orientation: 'portrait', fitToWidth: 1, fitToHeight: 0};
+  XLSX.utils.book_append_sheet(wb, ws, 'صافي راتب الموظفين');
   addSourceSheet(wb, source, result);
   return wb;
 };
@@ -192,27 +255,17 @@ export const buildPayslips = (result: MonthResult, source: string) => {
   const wb = XLSX.utils.book_new();
   const perSheet = 4;
   const colors = {
-    beige: 'E7E6E1', blue: '2E75B6', red: 'D14B62',
-    ent: 'E6F2FA', ded: 'FCE8EC', entTotal: 'D6EAF8',
-    dedTotal: 'F7D6DC', net: 'E8F5E9', grid: 'D2D6DA',
-    frame: '59636B', divider: '84909A', text: '1E2D3D', white: 'FFFFFF',
+    cream: 'FBF7EE', creamHeader: 'E7E1D5', blueHead: '78A8D0', pinkHead: 'DD8997',
+    ent: 'E2EDF7', ded: 'F8E5E9', total: 'E8E8E6', net: 'E8F5E9',
+    text: '17365D', headerText: 'F8F0DD',
   };
-  const thinEdge = {style: 'thin', color: {rgb: colors.grid}};
-  const frameEdge = {style: 'medium', color: {rgb: colors.frame}};
-  const dividerEdge = {style: 'medium', color: {rgb: colors.divider}};
-  const cardStyle = (r: number, c: number, start: number, end: number, fill: string, bold = false, horizontal: 'right' | 'center' = 'right'): object => ({
-    font: {name: FONT, sz: 10, bold, color: {rgb: colors.text}},
+  const cardStyle = (fill: string, bold = false, horizontal: 'right' | 'center' = 'right', fontColor = colors.text): object => ({
+    font: {name: FONT, sz: 10, bold, color: {rgb: fontColor}},
     fill: {patternType: 'solid', fgColor: {rgb: fill}},
     alignment: {horizontal, vertical: 'center', wrapText: true, readingOrder: 2},
-    border: {
-      top: r === start ? frameEdge : thinEdge,
-      bottom: r === end ? frameEdge : thinEdge,
-      left: c === 5 ? frameEdge : c === 3 ? dividerEdge : thinEdge,
-      right: c === 0 ? frameEdge : c === 2 ? dividerEdge : thinEdge,
-    },
   });
-  const moneyCardStyle = (r: number, c: number, start: number, end: number, fill: string, bold = false): object => ({
-    ...cardStyle(r, c, start, end, fill, bold, 'center'),
+  const moneyCardStyle = (fill: string, bold = false, fontColor = colors.text): object => ({
+    ...cardStyle(fill, bold, 'center', fontColor),
     numFmt: MONEY,
   });
   const setMerge = (ws: XLSX.WorkSheet, r: number, c1: number, c2: number, value: string, style: object) => {
@@ -225,65 +278,64 @@ export const buildPayslips = (result: MonthResult, source: string) => {
     const ws = newSheet(title, 6);
     let r = 0;
     chunk.forEach((p, idx) => {
-      const cardStart = r;
       const n = Math.max(1, p.entitlements.length, p.deductions.length);
+      const cardStart = r;
       const detailStart = cardStart + 4;
       const totalRow = detailStart + n;
       const netRow = totalRow + 1;
-      const cardEnd = netRow;
-      const allCells = (row: number, fill: string, bold = false, align: 'right' | 'center' = 'right') => {
-        for (let c = 0; c < 6; c++) put(ws, row, c, {v: '', s: cardStyle(row, c, cardStart, cardEnd, fill, bold, align)});
+      const allCells = (row: number, fill: string, bold = false, align: 'right' | 'center' = 'right', fontColor = colors.text) => {
+        for (let c = 0; c < 6; c++) put(ws, row, c, {v: '', s: cardStyle(fill, bold, align, fontColor)});
       };
 
-      allCells(cardStart, colors.beige, true, 'center');
-      put(ws, cardStart, 0, {v: 'شيك قبض / كشف راتب موظف', s: cardStyle(cardStart, 0, cardStart, cardEnd, colors.beige, true, 'center')});
+      allCells(cardStart, colors.creamHeader, true, 'center');
+      put(ws, cardStart, 0, {v: 'شيك قبض / كشف راتب موظف', s: cardStyle(colors.creamHeader, true, 'center')});
       ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: cardStart, c: 0}, e: {r: cardStart, c: 5}}];
       ws['!rows']![cardStart] = {hpt: 26};
 
-      allCells(cardStart + 1, colors.white, false, 'center');
-      put(ws, cardStart + 1, 0, {v: `كشف تفصيلي شهر ${monthLabel(result.month, result.year)}`, s: cardStyle(cardStart + 1, 0, cardStart, cardEnd, colors.white, true, 'center')});
+      allCells(cardStart + 1, colors.cream, false, 'center');
+      put(ws, cardStart + 1, 0, {v: `كشف تفصيلي شهر ${monthLabel(result.month, result.year)}`, s: cardStyle(colors.cream, true, 'center')});
       ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: cardStart + 1, c: 0}, e: {r: cardStart + 1, c: 5}}];
       ws['!rows']![cardStart + 1] = {hpt: 21};
 
-      allCells(cardStart + 2, colors.white);
-      setMerge(ws, cardStart + 2, 0, 1, 'اسم الموظف:', cardStyle(cardStart + 2, 0, cardStart, cardEnd, colors.white, true));
-      put(ws, cardStart + 2, 2, {v: p.employee, s: cardStyle(cardStart + 2, 2, cardStart, cardEnd, colors.white, true)});
-      setMerge(ws, cardStart + 2, 3, 4, 'رمز الموظف:', cardStyle(cardStart + 2, 3, cardStart, cardEnd, colors.white, true));
-      put(ws, cardStart + 2, 5, {v: p.accountCode, s: cardStyle(cardStart + 2, 5, cardStart, cardEnd, colors.white, true, 'center')});
+      allCells(cardStart + 2, colors.cream);
+      setMerge(ws, cardStart + 2, 0, 1, 'اسم الموظف:', cardStyle(colors.cream, true));
+      setMerge(ws, cardStart + 2, 2, 5, p.employee, cardStyle(colors.cream, true));
       ws['!rows']![cardStart + 2] = {hpt: 23};
 
-      allCells(cardStart + 3, colors.blue, true, 'center');
-      setMerge(ws, cardStart + 3, 0, 2, 'الاستحقاقات', cardStyle(cardStart + 3, 0, cardStart, cardEnd, colors.blue, true, 'center'));
-      setMerge(ws, cardStart + 3, 3, 5, 'الاستقطاعات', cardStyle(cardStart + 3, 3, cardStart, cardEnd, colors.red, true, 'center'));
+      allCells(cardStart + 3, colors.cream);
+      setMerge(ws, cardStart + 3, 0, 2, 'الاستحقاقات', cardStyle(colors.blueHead, true, 'center', colors.headerText));
+      setMerge(ws, cardStart + 3, 3, 5, 'الاستقطاعات', cardStyle(colors.pinkHead, true, 'center', colors.headerText));
       ws['!rows']![cardStart + 3] = {hpt: 25};
 
       for (let k = 0; k < n; k++) {
         const row = detailStart + k;
         const e = p.entitlements[k];
         const d = p.deductions[k];
-        allCells(row, colors.ent);
-        for (let c = 3; c < 6; c++) put(ws, row, c, {v: '', s: cardStyle(row, c, cardStart, cardEnd, colors.ded)});
-        setMerge(ws, row, 0, 1, e?.label ?? '', cardStyle(row, 0, cardStart, cardEnd, colors.ent));
-        put(ws, row, 2, {v: e?.amount ?? '', s: moneyCardStyle(row, 2, cardStart, cardEnd, colors.ent)});
-        setMerge(ws, row, 3, 4, d?.label ?? '', cardStyle(row, 3, cardStart, cardEnd, colors.ded));
-        put(ws, row, 5, {v: d?.amount ?? '', s: moneyCardStyle(row, 5, cardStart, cardEnd, colors.ded)});
+        allCells(row, colors.cream);
+        if (e) {
+          setMerge(ws, row, 0, 1, e.label, cardStyle(colors.ent));
+          put(ws, row, 2, {v: e.amount, s: moneyCardStyle(colors.ent)});
+        }
+        if (d) {
+          setMerge(ws, row, 3, 4, d.label, cardStyle(colors.ded));
+          put(ws, row, 5, {v: d.amount, s: moneyCardStyle(colors.ded)});
+        }
         ws['!rows']![row] = {hpt: 20};
       }
 
-      allCells(totalRow, colors.entTotal, true);
-      for (let c = 3; c < 6; c++) put(ws, totalRow, c, {v: '', s: cardStyle(totalRow, c, cardStart, cardEnd, colors.dedTotal, true)});
-      setMerge(ws, totalRow, 0, 1, 'إجمالي الاستحقاقات (المستحق)', cardStyle(totalRow, 0, cardStart, cardEnd, colors.entTotal, true));
+      allCells(totalRow, colors.total, true);
+      setMerge(ws, totalRow, 0, 1, 'إجمالي الاستحقاقات (المستحق)', cardStyle(colors.total, true));
       const firstDetailExcelRow = detailStart + 1;
       const lastDetailExcelRow = totalRow;
-      putFormula(ws, totalRow, 2, p.totalEntitlements, `SUM(C${firstDetailExcelRow}:C${lastDetailExcelRow})`, moneyCardStyle(totalRow, 2, cardStart, cardEnd, colors.entTotal, true));
-      setMerge(ws, totalRow, 3, 4, 'إجمالي الاستقطاعات', cardStyle(totalRow, 3, cardStart, cardEnd, colors.dedTotal, true));
-      putFormula(ws, totalRow, 5, p.totalDeductions, `SUM(F${firstDetailExcelRow}:F${lastDetailExcelRow})`, moneyCardStyle(totalRow, 5, cardStart, cardEnd, colors.dedTotal, true));
+      putFormula(ws, totalRow, 2, p.totalEntitlements, `SUM(C${firstDetailExcelRow}:C${lastDetailExcelRow})`, moneyCardStyle(colors.total, true));
+      setMerge(ws, totalRow, 3, 4, 'إجمالي الاستقطاعات', cardStyle(colors.total, true));
+      putFormula(ws, totalRow, 5, p.totalDeductions, `SUM(F${firstDetailExcelRow}:F${lastDetailExcelRow})`, moneyCardStyle(colors.total, true));
       ws['!rows']![totalRow] = {hpt: 25};
 
       allCells(netRow, colors.net, true);
-      setMerge(ws, netRow, 0, 2, '', cardStyle(netRow, 0, cardStart, cardEnd, colors.net, true));
-      setMerge(ws, netRow, 3, 4, 'صافي الراتب', cardStyle(netRow, 3, cardStart, cardEnd, colors.net, true));
-      putFormula(ws, netRow, 5, p.net, `MAX(0,C${totalRow + 1}-F${totalRow + 1})`, moneyCardStyle(netRow, 5, cardStart, cardEnd, colors.net, true));
+      setMerge(ws, netRow, 0, 2, '', cardStyle(colors.net, true));
+      setMerge(ws, netRow, 3, 4, 'صافي الراتب', cardStyle(colors.net, true));
+      putFormula(ws, netRow, 5, p.net, `MAX(0,C${totalRow + 1}-F${totalRow + 1})`, moneyCardStyle(colors.net, true));
       ws['!rows']![netRow] = {hpt: 27};
       r = netRow + 2;
       if (idx < chunk.length - 1) ws['!rows']![r - 1] = {hpt: 8};

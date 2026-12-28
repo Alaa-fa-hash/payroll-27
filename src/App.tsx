@@ -17,7 +17,7 @@ const TABS: {key: TabKey; label: string}[] = [
   {key: 'loans', label: 'سند خصم القروض'},
   {key: 'payslips', label: 'شيكات القبض'},
   {key: 'remaining', label: 'باقي المستحقات'},
-  {key: 'entitlements', label: 'تقرير المستحقين المحدث'},
+  {key: 'entitlements', label: 'صافي راتب الموظفين'},
   {key: 'deductions', label: 'تقرير الحسومات'},
 ];
 

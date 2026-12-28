@@ -25,7 +25,7 @@ const useExport = (name: string, builder: () => {base64: string} | null) => {
 
 export const EntitlementsScreen: React.FC = () => {
   const {result, month, year, report} = useApp();
-  const {busy, run} = useExport(`تقرير_المستحقين_${monthLabel(month, year)}.xlsx`, () =>
+  const {busy, run} = useExport(`صافي_راتب_الموظفين_${monthLabel(month, year)}.xlsx`, () =>
     result ? {base64: writeWorkbookBase64(buildEntitlementsReport(result, report?.fileName ?? ''))} : null);
   if (!result) return <EmptyState text="استورد تقرير HR أولًا." />;
   const rows = result.employees.flatMap(r => {
@@ -41,7 +41,7 @@ export const EntitlementsScreen: React.FC = () => {
   return (
     <ScrollView contentContainerStyle={{padding: 12}}>
       <Card>
-        <SectionTitle title="الاستحقاقات الفعلية لكل موظف" badge="٥" />
+        <SectionTitle title="صافي راتب الموظفين" badge="٥" />
         <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>ما استحقه الموظف فعليًا هذا الشهر حسب تقرير HR، بغض النظر عن راتبه وقبضاته.</Text>
         <Row label="الفترة" value={monthLabel(month, year)} />
         <Row label="المجموع" value={fmt(total)} strong />
@@ -51,7 +51,7 @@ export const EntitlementsScreen: React.FC = () => {
           <Table headers={['الموظف', 'الإجمالي', 'تفصيلي', 'البيان']} widths={[150, 110, 110, 150]} moneyCols={[1, 2]} rows={rows} footer={['المجموع', fmt(total), '', '']} />
         </View>
       </HScrollTable>
-      <View style={{marginTop: 12}}><Btn label="تصدير تقرير المستحقين" onPress={run} loading={busy} /></View>
+      <View style={{marginTop: 12}}><Btn label="تصدير صافي راتب الموظفين" onPress={run} loading={busy} /></View>
     </ScrollView>
   );
 };
