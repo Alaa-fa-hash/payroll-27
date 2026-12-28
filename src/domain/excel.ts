@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx-js-style';
+import {strFromU8, strToU8, unzipSync, zipSync} from 'fflate';
 import {monthLabel} from './format';
 import type {MonthResult} from './types';
 
@@ -45,6 +46,10 @@ const newSheet = (title: string, cols: number): XLSX.WorkSheet => {
 
 const put = (ws: XLSX.WorkSheet, r: number, c: number, cell: Cell) => {
   ws[XLSX.utils.encode_cell({r, c})] = {v: cell.v, t: typeof cell.v === 'number' ? 'n' : 's', s: cell.s};
+};
+
+const putFormula = (ws: XLSX.WorkSheet, r: number, c: number, value: number, formula: string, s: object) => {
+  ws[XLSX.utils.encode_cell({r, c})] = {v: value, f: formula, t: 'n', s};
 };
 
 const addTitle = (ws: XLSX.WorkSheet, text: string, cols: number) => {
@@ -186,52 +191,154 @@ export const buildEntitlementsReport = (result: MonthResult, source: string) => 
 export const buildPayslips = (result: MonthResult, source: string) => {
   const wb = XLSX.utils.book_new();
   const perSheet = 4;
+  const colors = {
+    beige: 'E7E6E1', blue: '2E75B6', red: 'D14B62',
+    ent: 'E6F2FA', ded: 'FCE8EC', entTotal: 'D6EAF8',
+    dedTotal: 'F7D6DC', net: 'E8F5E9', grid: 'D2D6DA',
+    frame: '59636B', divider: '84909A', text: '1E2D3D', white: 'FFFFFF',
+  };
+  const thinEdge = {style: 'thin', color: {rgb: colors.grid}};
+  const frameEdge = {style: 'medium', color: {rgb: colors.frame}};
+  const dividerEdge = {style: 'medium', color: {rgb: colors.divider}};
+  const cardStyle = (r: number, c: number, start: number, end: number, fill: string, bold = false, horizontal: 'right' | 'center' = 'right'): object => ({
+    font: {name: FONT, sz: 10, bold, color: {rgb: colors.text}},
+    fill: {patternType: 'solid', fgColor: {rgb: fill}},
+    alignment: {horizontal, vertical: 'center', wrapText: true, readingOrder: 2},
+    border: {
+      top: r === start ? frameEdge : thinEdge,
+      bottom: r === end ? frameEdge : thinEdge,
+      left: c === 5 ? frameEdge : c === 3 ? dividerEdge : thinEdge,
+      right: c === 0 ? frameEdge : c === 2 ? dividerEdge : thinEdge,
+    },
+  });
+  const moneyCardStyle = (r: number, c: number, start: number, end: number, fill: string, bold = false): object => ({
+    ...cardStyle(r, c, start, end, fill, bold, 'center'),
+    numFmt: MONEY,
+  });
+  const setMerge = (ws: XLSX.WorkSheet, r: number, c1: number, c2: number, value: string, style: object) => {
+    for (let c = c1; c <= c2; c++) put(ws, r, c, {v: c === c1 ? value : '', s: style});
+    ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r, c: c1}, e: {r, c: c2}}];
+  };
   for (let i = 0; i < result.payslips.length; i += perSheet) {
     const chunk = result.payslips.slice(i, i + perSheet);
     const title = `شيكات ${i + 1}-${i + chunk.length}`;
     const ws = newSheet(title, 6);
     let r = 0;
     chunk.forEach((p, idx) => {
-      put(ws, r, 0, {v: `شيك قبض / كشف راتب موظف (${i + idx + 1})`, s: titleStyle});
-      ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r, c: 0}, e: {r, c: 5}}];
-      r++;
-      put(ws, r, 0, {v: `كشف تفصيلي شهر ${monthLabel(result.month, result.year)}`, s: textStyle(true)});
-      r++;
-      put(ws, r, 0, {v: 'اسم الموظف:', s: textStyle()});
-      put(ws, r, 1, {v: p.employee, s: textStyle(true)});
-      put(ws, r, 3, {v: 'رمز الموظف:', s: textStyle()});
-      put(ws, r, 4, {v: p.accountCode, s: textStyle()});
-      r++;
-      put(ws, r, 0, {v: 'الاستحقاقات (الإضافات)', s: headerStyle});
-      put(ws, r, 3, {v: 'الاستقطاعات (الخصومات)', s: headerStyle});
-      r++;
-      const n = Math.max(p.entitlements.length, p.deductions.length);
+      const cardStart = r;
+      const n = Math.max(1, p.entitlements.length, p.deductions.length);
+      const detailStart = cardStart + 4;
+      const totalRow = detailStart + n;
+      const netRow = totalRow + 1;
+      const cardEnd = netRow;
+      const allCells = (row: number, fill: string, bold = false, align: 'right' | 'center' = 'right') => {
+        for (let c = 0; c < 6; c++) put(ws, row, c, {v: '', s: cardStyle(row, c, cardStart, cardEnd, fill, bold, align)});
+      };
+
+      allCells(cardStart, colors.beige, true, 'center');
+      put(ws, cardStart, 0, {v: 'شيك قبض / كشف راتب موظف', s: cardStyle(cardStart, 0, cardStart, cardEnd, colors.beige, true, 'center')});
+      ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: cardStart, c: 0}, e: {r: cardStart, c: 5}}];
+      ws['!rows']![cardStart] = {hpt: 26};
+
+      allCells(cardStart + 1, colors.white, false, 'center');
+      put(ws, cardStart + 1, 0, {v: `كشف تفصيلي شهر ${monthLabel(result.month, result.year)}`, s: cardStyle(cardStart + 1, 0, cardStart, cardEnd, colors.white, true, 'center')});
+      ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: cardStart + 1, c: 0}, e: {r: cardStart + 1, c: 5}}];
+      ws['!rows']![cardStart + 1] = {hpt: 21};
+
+      allCells(cardStart + 2, colors.white);
+      setMerge(ws, cardStart + 2, 0, 1, 'اسم الموظف:', cardStyle(cardStart + 2, 0, cardStart, cardEnd, colors.white, true));
+      put(ws, cardStart + 2, 2, {v: p.employee, s: cardStyle(cardStart + 2, 2, cardStart, cardEnd, colors.white, true)});
+      setMerge(ws, cardStart + 2, 3, 4, 'رمز الموظف:', cardStyle(cardStart + 2, 3, cardStart, cardEnd, colors.white, true));
+      put(ws, cardStart + 2, 5, {v: p.accountCode, s: cardStyle(cardStart + 2, 5, cardStart, cardEnd, colors.white, true, 'center')});
+      ws['!rows']![cardStart + 2] = {hpt: 23};
+
+      allCells(cardStart + 3, colors.blue, true, 'center');
+      setMerge(ws, cardStart + 3, 0, 2, 'الاستحقاقات', cardStyle(cardStart + 3, 0, cardStart, cardEnd, colors.blue, true, 'center'));
+      setMerge(ws, cardStart + 3, 3, 5, 'الاستقطاعات', cardStyle(cardStart + 3, 3, cardStart, cardEnd, colors.red, true, 'center'));
+      ws['!rows']![cardStart + 3] = {hpt: 25};
+
       for (let k = 0; k < n; k++) {
+        const row = detailStart + k;
         const e = p.entitlements[k];
         const d = p.deductions[k];
-        put(ws, r, 0, {v: e?.label ?? '', s: textStyle()});
-        put(ws, r, 2, {v: e?.amount ?? 0, s: moneyStyle()});
-        put(ws, r, 3, {v: d?.label ?? '', s: textStyle()});
-        put(ws, r, 5, {v: d?.amount ?? 0, s: moneyStyle()});
-        r++;
+        allCells(row, colors.ent);
+        for (let c = 3; c < 6; c++) put(ws, row, c, {v: '', s: cardStyle(row, c, cardStart, cardEnd, colors.ded)});
+        setMerge(ws, row, 0, 1, e?.label ?? '', cardStyle(row, 0, cardStart, cardEnd, colors.ent));
+        put(ws, row, 2, {v: e?.amount ?? '', s: moneyCardStyle(row, 2, cardStart, cardEnd, colors.ent)});
+        setMerge(ws, row, 3, 4, d?.label ?? '', cardStyle(row, 3, cardStart, cardEnd, colors.ded));
+        put(ws, row, 5, {v: d?.amount ?? '', s: moneyCardStyle(row, 5, cardStart, cardEnd, colors.ded)});
+        ws['!rows']![row] = {hpt: 20};
       }
-      put(ws, r, 0, {v: 'إجمالي الاستحقاقات (المستحق)', s: textStyle(true)});
-      put(ws, r, 2, {v: p.totalEntitlements, s: moneyStyle(true)});
-      put(ws, r, 3, {v: 'إجمالي الاستقطاعات', s: textStyle(true)});
-      put(ws, r, 5, {v: p.totalDeductions, s: moneyStyle(true)});
-      r++;
-      put(ws, r, 0, {v: 'صافي الراتب', s: textStyle(true)});
-      put(ws, r, 5, {v: p.net, s: moneyStyle(true)});
-      r += 2;
+
+      allCells(totalRow, colors.entTotal, true);
+      for (let c = 3; c < 6; c++) put(ws, totalRow, c, {v: '', s: cardStyle(totalRow, c, cardStart, cardEnd, colors.dedTotal, true)});
+      setMerge(ws, totalRow, 0, 1, 'إجمالي الاستحقاقات (المستحق)', cardStyle(totalRow, 0, cardStart, cardEnd, colors.entTotal, true));
+      const firstDetailExcelRow = detailStart + 1;
+      const lastDetailExcelRow = totalRow;
+      putFormula(ws, totalRow, 2, p.totalEntitlements, `SUM(C${firstDetailExcelRow}:C${lastDetailExcelRow})`, moneyCardStyle(totalRow, 2, cardStart, cardEnd, colors.entTotal, true));
+      setMerge(ws, totalRow, 3, 4, 'إجمالي الاستقطاعات', cardStyle(totalRow, 3, cardStart, cardEnd, colors.dedTotal, true));
+      putFormula(ws, totalRow, 5, p.totalDeductions, `SUM(F${firstDetailExcelRow}:F${lastDetailExcelRow})`, moneyCardStyle(totalRow, 5, cardStart, cardEnd, colors.dedTotal, true));
+      ws['!rows']![totalRow] = {hpt: 25};
+
+      allCells(netRow, colors.net, true);
+      setMerge(ws, netRow, 0, 2, '', cardStyle(netRow, 0, cardStart, cardEnd, colors.net, true));
+      setMerge(ws, netRow, 3, 4, 'صافي الراتب', cardStyle(netRow, 3, cardStart, cardEnd, colors.net, true));
+      putFormula(ws, netRow, 5, p.net, `MAX(0,C${totalRow + 1}-F${totalRow + 1})`, moneyCardStyle(netRow, 5, cardStart, cardEnd, colors.net, true));
+      ws['!rows']![netRow] = {hpt: 27};
+      r = netRow + 2;
+      if (idx < chunk.length - 1) ws['!rows']![r - 1] = {hpt: 8};
     });
     finish(ws, r, 6);
-    ws['!cols'] = [{wch: 28}, {wch: 6}, {wch: 14}, {wch: 28}, {wch: 6}, {wch: 14}];
+    ws['!cols'] = [{wch: 18}, {wch: 18}, {wch: 14}, {wch: 18}, {wch: 18}, {wch: 14}];
     ws['!views'] = [{RTL: true}];
+    (ws as any)['!pageSetup'] = {paperSize: '9', orientation: 'portrait', fitToWidth: 1, fitToHeight: 1};
+    (ws as any)['!margins'] = {left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.15, footer: 0.15};
     XLSX.utils.book_append_sheet(wb, ws, title);
   }
   addSourceSheet(wb, source, result);
   return wb;
 };
 
+const encodeBase64 = (bytes: Uint8Array): string => {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let output = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const remaining = bytes.length - i;
+    const value = (bytes[i] << 16) | ((remaining > 1 ? bytes[i + 1] : 0) << 8) | (remaining > 2 ? bytes[i + 2] : 0);
+    output += alphabet[(value >>> 18) & 63] + alphabet[(value >>> 12) & 63]
+      + (remaining > 1 ? alphabet[(value >>> 6) & 63] : '=')
+      + (remaining > 2 ? alphabet[value & 63] : '=');
+  }
+  return output;
+};
+
 export const writeWorkbookBase64 = (wb: XLSX.WorkBook): string =>
   XLSX.write(wb, {type: 'base64', bookType: 'xlsx'}) as string;
+
+export const writePayslipsWorkbookBase64 = (wb: XLSX.WorkBook): string => {
+  const original = XLSX.write(wb, {type: 'array', bookType: 'xlsx'}) as Uint8Array;
+  const files = unzipSync(new Uint8Array(original));
+  wb.SheetNames.forEach((sheetName, index) => {
+    if (!sheetName.startsWith('شيكات ')) return;
+    const path = `xl/worksheets/sheet${index + 1}.xml`;
+    const source = files[path];
+    if (!source) throw new Error(`لم يتم العثور على ورقة ${sheetName} داخل ملف Excel.`);
+    let xml = strFromU8(source);
+    xml = xml.replace(/<sheetView\b([^>]*)\/>/, (_match, attrs: string) => {
+      const next = attrs.includes('rightToLeft=') ? attrs : `${attrs} rightToLeft="1"`;
+      const visible = next.includes('showGridLines=') ? next : `${next} showGridLines="0"`;
+      return `<sheetView${visible}/>`;
+    });
+    xml = xml.replace('<dimension', '<sheetPr><pageSetUpPr fitToPage="1" autoPageBreaks="0"/></sheetPr><dimension');
+    xml = xml.replace(/<pageMargins\b([^>]*)\/>/, (_match, attrs: string) =>
+      `<printOptions horizontalCentered="1"/><pageMargins${attrs}/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/>`);
+    files[path] = strToU8(xml);
+  });
+
+  const workbookPath = 'xl/workbook.xml';
+  const workbookXml = strFromU8(files[workbookPath]);
+  files[workbookPath] = strToU8(workbookXml.includes('<calcPr')
+    ? workbookXml.replace(/<calcPr\b[^>]*\/>/, '<calcPr calcId="191029" calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>')
+    : workbookXml.replace('</workbook>', '<calcPr calcId="191029" calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/></workbook>'));
+  return encodeBase64(zipSync(files, {level: 6}));
+};

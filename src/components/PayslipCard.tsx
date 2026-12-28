@@ -45,7 +45,7 @@ export const PayslipCard: React.FC<Props> = ({slip, index, month, year, scale = 
 
       <View style={s.columns}>
         <View style={[s.col, s.colEnt]}>
-          <Text style={[s.colHead, {fontSize: px(20), color: NAVY}, s.headEnt]}>الاستحقاقات (الإضافات)</Text>
+          <Text style={[s.colHead, {fontSize: px(20), color: NAVY}, s.headEnt]}>الاستحقاقات</Text>
           {Array.from({length: rows}).map((_, i) => {
             const item = slip.entitlements[i];
             return (
@@ -61,7 +61,7 @@ export const PayslipCard: React.FC<Props> = ({slip, index, month, year, scale = 
           })}
         </View>
         <View style={[s.col, s.colDed]}>
-          <Text style={[s.colHead, {fontSize: px(20), color: NAVY}, s.headDed]}>الاستقطاعات (الخصومات)</Text>
+          <Text style={[s.colHead, {fontSize: px(20), color: NAVY}, s.headDed]}>الاستقطاعات</Text>
           {Array.from({length: rows}).map((_, i) => {
             const item = slip.deductions[i];
             return (

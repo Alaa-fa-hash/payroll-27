@@ -72,7 +72,7 @@ const Shell: React.FC = () => {
         </TouchableOpacity>
       </View>
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator persistentScrollbar contentContainerStyle={styles.tabs}>
           {TABS.map(t => (
             <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && styles.tabActive]}>
               <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>

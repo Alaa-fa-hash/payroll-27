@@ -5,7 +5,7 @@ import {useApp} from '../state/AppState';
 import {Btn, Card, EmptyState, Note, Row, SectionTitle} from '../components/ui';
 import {PayslipCard, PAYSLIP_WIDTH, payslipHeight} from '../components/PayslipCard';
 import {fmt, monthLabel} from '../domain/format';
-import {buildPayslips, writeWorkbookBase64} from '../domain/excel';
+import {buildPayslips, writePayslipsWorkbookBase64} from '../domain/excel';
 import {sharePng, shareWorkbook} from '../services/files';
 import {colors, font} from '../theme';
 
@@ -36,7 +36,7 @@ export const PayslipsScreen: React.FC = () => {
 
   return (
     <View style={{flex: 1}}>
-      <ScrollView contentContainerStyle={{padding: 12}}>
+      <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 12, flexGrow: 1}} showsVerticalScrollIndicator persistentScrollbar nestedScrollEnabled>
         <Card>
           <SectionTitle title="شيكات القبض" badge="٣" />
           <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>فيها تفصيل كل موظف: الراتب المقطوع، الاستحقاقات، الاستقطاعات، والسلفة والقرض.</Text>
@@ -55,7 +55,7 @@ export const PayslipsScreen: React.FC = () => {
               onPress={async () => {
                 setBusy('xlsx');
                 try {
-                  await shareWorkbook(`شيكات_القبض_${monthLabel(month, year)}.xlsx`, writeWorkbookBase64(buildPayslips(result, report?.fileName ?? '')));
+                  await shareWorkbook(`شيكات_القبض_${monthLabel(month, year)}.xlsx`, writePayslipsWorkbookBase64(buildPayslips(result, report?.fileName ?? '')));
                 } catch (e) {
                   Alert.alert('تعذّر التصدير', (e as Error).message);
                 } finally {
