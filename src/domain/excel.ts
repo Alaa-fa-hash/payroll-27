@@ -3,7 +3,6 @@ import {monthLabel} from './format';
 import type {MonthResult} from './types';
 
 type Cell = {v: string | number; s?: object};
-type Row = Cell[];
 
 const FONT = 'Arial';
 const NAVY = '17365D';

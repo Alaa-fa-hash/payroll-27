@@ -1,4 +1,4 @@
-package com.payrollmobilecli
+package com.payroll27.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

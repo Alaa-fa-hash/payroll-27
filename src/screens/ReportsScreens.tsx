@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {Alert, ScrollView, Text, View} from 'react-native';
 import {useApp} from '../state/AppState';
-import {Btn, Card, EmptyState, Note, Row, SectionTitle, Table, HScrollTable} from '../components/ui';
+import {Btn, Card, EmptyState, Row, SectionTitle, Table, HScrollTable} from '../components/ui';
 import {fmt, monthLabel} from '../domain/format';
 import {buildDeductionsReport, buildEntitlementsReport, writeWorkbookBase64} from '../domain/excel';
 import {shareWorkbook} from '../services/files';

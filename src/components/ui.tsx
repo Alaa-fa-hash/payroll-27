@@ -40,7 +40,7 @@ export const Note: React.FC<{children: React.ReactNode; tone?: 'warn' | 'info'}>
 
 export const Row: React.FC<{label: string; value: string; strong?: boolean; valueColor?: string}> = ({label, value, strong, valueColor}) => (
   <View style={styles.kv}>
-    <Text style={styles.kvValue}>{value}</Text>
+    <Text style={[styles.kvValue, valueColor ? {color: valueColor} : null]}>{value}</Text>
     <Text style={[styles.kvLabel, strong && {fontWeight: '700', color: colors.navy}]}>{label}</Text>
   </View>
 );
