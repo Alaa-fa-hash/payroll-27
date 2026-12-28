@@ -33,15 +33,15 @@
 
 ## البناء من المصدر
 
-المتطلبات: Node 22 و JDK 21 و Android SDK 37 مع NDK 28.2.13676358.
+المتطلبات: Node 22 و JDK 21 و Android SDK 37 مع NDK 28.2.13676358. الإصدار الحالي يستهدف الهواتف بمعمارية `arm64-v8a`.
 
 ```bash
 npm install
 cd android
-./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 
-الناتج في `android/app/build/outputs/apk/release/app-release.apk`.
+الناتج في `android/app/build/outputs/apk/release/app-release.apk`. يمكن أيضًا تشغيل البناء على خادم GitHub Actions x86_64 عبر `workflow_dispatch` لتفادي بطء ترجمة NDK بالمحاكاة على خوادم ARM64.
 
 توقيع النسخ: إذا وُجد ملف `android/keystore.properties` بالتنسيق التالي يُوقَّع APK بمفتاح release، وإلا يُوقَّع بمفتاح debug:
 
