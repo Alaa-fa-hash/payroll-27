@@ -6,12 +6,13 @@ export const Card: React.FC<{children: React.ReactNode; style?: ViewStyle; accen
   <View style={[styles.card, accent ? {borderRightWidth: 5, borderRightColor: accent} : null, style]}>{children}</View>
 );
 
-export const Btn: React.FC<{label: string; onPress?: () => void; variant?: 'gold' | 'navy' | 'ghost' | 'danger'; disabled?: boolean; loading?: boolean; small?: boolean}> = ({label, onPress, variant = 'gold', disabled, loading, small}) => (
+export const Btn: React.FC<{label: string; onPress?: () => void; variant?: 'gold' | 'navy' | 'ghost' | 'danger'; disabled?: boolean; loading?: boolean; small?: boolean; style?: ViewStyle}> = ({label, onPress, variant = 'gold', disabled, loading, small, style}) => (
   <Pressable
     onPress={disabled || loading ? undefined : onPress}
     style={({pressed}) => [
       styles.btn,
       small && {paddingVertical: 8, paddingHorizontal: 12},
+      style,
       variant === 'gold' && {backgroundColor: colors.gold},
       variant === 'navy' && {backgroundColor: colors.navy},
       variant === 'ghost' && {backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.gold},
@@ -20,7 +21,7 @@ export const Btn: React.FC<{label: string; onPress?: () => void; variant?: 'gold
       pressed && {opacity: 0.8},
     ]}>
     {loading ? <ActivityIndicator color="#fff" /> : (
-      <Text style={[styles.btnText, variant === 'ghost' && {color: colors.goldDark}]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[styles.btnText, variant === 'ghost' && {color: colors.goldDark}]}>{label}</Text>
     )}
   </Pressable>
 );
@@ -29,6 +30,12 @@ export const SectionTitle: React.FC<{title: string; badge?: string}> = ({title, 
   <View style={styles.sectionTitle}>
     {badge ? <View style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View> : null}
     <Text style={styles.sectionText}>{title}</Text>
+  </View>
+);
+
+export const ActionBar: React.FC<{children: React.ReactNode}> = ({children}) => (
+  <View style={styles.actionBar}>
+    <View style={styles.actionBarInner}>{children}</View>
   </View>
 );
 
@@ -87,6 +94,8 @@ export const styles = StyleSheet.create({
   card: {backgroundColor: colors.card, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: '#EDE7DA'},
   btn: {borderRadius: radius.sm, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center'},
   btnText: {color: '#fff', fontWeight: '700', fontSize: font.body},
+  actionBar: {flexShrink: 0, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border},
+  actionBarInner: {flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'flex-start', gap: 8, flexWrap: 'wrap'},
   sectionTitle: {flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm},
   badge: {backgroundColor: colors.navy, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 2, marginLeft: spacing.sm},
   badgeText: {color: '#fff', fontWeight: '700'},

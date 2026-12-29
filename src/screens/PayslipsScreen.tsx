@@ -2,7 +2,7 @@ import React, {useRef, useState} from 'react';
 import {Alert, Dimensions, ScrollView, Text, View} from 'react-native';
 import {captureRef} from 'react-native-view-shot';
 import {useApp} from '../state/AppState';
-import {Btn, Card, EmptyState, Row, SectionTitle} from '../components/ui';
+import {ActionBar, Btn, Card, EmptyState, Row, SectionTitle} from '../components/ui';
 import {PayslipCard, PAYSLIP_EXPORT_SCALE, PAYSLIP_WIDTH, payslipHeight} from '../components/PayslipCard';
 import {fmt, monthLabel} from '../domain/format';
 import {buildPayslips, writePayslipsWorkbookBase64} from '../domain/excel';
@@ -16,7 +16,7 @@ export const PayslipsScreen: React.FC = () => {
   const exportSizes = useRef<Record<number, {width: number; height: number}>>({});
   const cardWidth = Math.max(1, Dimensions.get('window').width - 48);
   const scale = Math.min(1, cardWidth / PAYSLIP_WIDTH);
-  if (!result) return <EmptyState text="استورد تقرير HR أولًا لعرض شيكات القبض." />;
+  if (!result) return <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, flexGrow: 1}}><EmptyState text="استورد تقرير HR أولًا لعرض شيكات القبض." /></ScrollView>;
   const {payslips} = result;
 
   const exportPng = async (i: number) => {
@@ -64,32 +64,27 @@ export const PayslipsScreen: React.FC = () => {
   };
 
   return (
-    <View style={{flex: 1}}>
-      <View style={{paddingHorizontal: 12, paddingTop: 10}}>
-        <Card style={{marginBottom: 10}}>
-          <SectionTitle title="شيكات القبض" badge="٣" />
-          <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>
-            كشف كل موظف يتضمن الاستحقاقات والاستقطاعات وصافي الراتب.
-          </Text>
-          <Row label="عدد الشيكات" value={fmt(payslips.length)} />
-          <Row label="إجمالي الصافي" value={fmt(result.totals.net)} strong valueColor={result.totals.net < 0 ? '#C62828' : undefined} />
-        </Card>
-        <View style={{flexDirection: 'row', gap: 8, marginBottom: 4}}>
-          <View style={{flex: 1}}>
-            <Btn label="تصدير الصور PNG" onPress={exportAll} loading={busy === 'png-all'} disabled={!!busy} />
-          </View>
-          <View style={{flex: 1}}>
-            <Btn label="تصدير Excel" variant="navy" onPress={exportExcel} loading={busy === 'xlsx'} disabled={!!busy} />
-          </View>
-        </View>
-      </View>
-
+    <View style={{flex: 1, minHeight: 0, overflow: 'hidden'}}>
+      <ActionBar>
+        <Btn small style={{flex: 1, minWidth: 0}} label="تصدير الصور PNG" onPress={exportAll} loading={busy === 'png-all'} disabled={!!busy} />
+        <Btn small style={{flex: 1, minWidth: 0}} label="تصدير Excel" variant="navy" onPress={exportExcel} loading={busy === 'xlsx'} disabled={!!busy} />
+      </ActionBar>
       <ScrollView
-        style={{flex: 1}}
-        contentContainerStyle={{paddingHorizontal: 12, paddingTop: 10, paddingBottom: 28, alignItems: 'center'}}
+        style={{flex: 1, minHeight: 0}}
+        contentContainerStyle={{paddingHorizontal: 12, paddingTop: 10, paddingBottom: 28, alignItems: 'center', flexGrow: 1}}
         showsVerticalScrollIndicator
         persistentScrollbar
         nestedScrollEnabled>
+        <View style={{width: cardWidth + 24}}>
+          <Card style={{marginBottom: 10}}>
+            <SectionTitle title="شيكات القبض" badge="٣" />
+            <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>
+              كشف كل موظف يتضمن الاستحقاقات والاستقطاعات وصافي الراتب.
+            </Text>
+            <Row label="عدد الشيكات" value={fmt(payslips.length)} />
+            <Row label="إجمالي الصافي" value={fmt(result.totals.net)} strong valueColor={result.totals.net < 0 ? '#C62828' : undefined} />
+          </Card>
+        </View>
         {payslips.map((slip, i) => (
           <View key={`${slip.employee}-${i}`} style={{width: cardWidth, alignItems: 'center', marginBottom: 18}}>
             <View style={{width: cardWidth, height: payslipHeight(slip, scale) + 16 * scale, alignItems: 'center', overflow: 'visible'}}>

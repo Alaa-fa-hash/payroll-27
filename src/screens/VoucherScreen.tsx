@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {Alert, ScrollView, Text, View} from 'react-native';
 import {useApp} from '../state/AppState';
-import {Btn, Card, EmptyState, Note, Row, SectionTitle, Table, HScrollTable} from '../components/ui';
+import {ActionBar, Btn, Card, EmptyState, Note, Row, SectionTitle, Table, HScrollTable} from '../components/ui';
 import {monthLabel, fmt} from '../domain/format';
 import {writeWorkbookBase64, buildPayrollVoucher, buildRemainingDues, buildLoanVoucher} from '../domain/excel';
 import {shareWorkbook} from '../services/files';
@@ -20,7 +20,7 @@ export const VoucherScreen: React.FC<{kind: Kind}> = ({kind}) => {
   const {result, month, year, report} = useApp();
   const [busy, setBusy] = useState(false);
   const cfg = CONFIG[kind];
-  if (!result) return <EmptyState text="استورد تقرير HR أولًا لعرض السند." />;
+  if (!result) return <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, flexGrow: 1}}><EmptyState text="استورد تقرير HR أولًا لعرض السند." /></ScrollView>;
   const lines = cfg.lines(result);
   const debit = lines.reduce((s, l) => s + l.debit, 0);
   const credit = lines.reduce((s, l) => s + l.credit, 0);
@@ -36,7 +36,11 @@ export const VoucherScreen: React.FC<{kind: Kind}> = ({kind}) => {
     }
   };
   return (
-    <ScrollView style={{flex: 1}} contentContainerStyle={{padding: 12}}>
+    <View style={{flex: 1, minHeight: 0, overflow: 'hidden'}}>
+      <ActionBar>
+        <Btn small style={{minWidth: 180, maxWidth: '100%'}} label="تصدير السند إلى Excel" onPress={exportXlsx} loading={busy} />
+      </ActionBar>
+      <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, paddingBottom: 24}} showsVerticalScrollIndicator>
       <Card>
         <SectionTitle title={cfg.title} badge="١" />
         <Row label="الفترة" value={monthLabel(month, year)} />
@@ -57,10 +61,8 @@ export const VoucherScreen: React.FC<{kind: Kind}> = ({kind}) => {
           />
         </View>
       </HScrollTable>
-      <View style={{marginTop: 12}}>
-        <Btn label="تصدير السند إلى Excel" onPress={exportXlsx} loading={busy} />
-      </View>
       <Text style={{color: colors.muted, fontSize: font.tiny, marginTop: 8, textAlign: 'center'}}>يمرّر كملف .xlsx عبر المشاركة إلى الأمين أو التخزين.</Text>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };

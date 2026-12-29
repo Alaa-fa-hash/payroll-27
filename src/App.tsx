@@ -66,13 +66,13 @@ const Shell: React.FC = () => {
     <View style={[styles.root, {direction: 'rtl', paddingTop: insets.top}]}>
       <StatusBar barStyle="light-content" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.headerTitle}>{title}</Text>
         <TouchableOpacity onPress={() => setPicker(true)} style={styles.monthChip}>
           <Text style={styles.monthChipText}>{monthLabel(month, year)} ▾</Text>
         </TouchableOpacity>
       </View>
-      <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator persistentScrollbar contentContainerStyle={styles.tabs}>
+      <View style={styles.tabStripViewport}>
+        <ScrollView style={styles.tabStrip} horizontal showsHorizontalScrollIndicator persistentScrollbar contentContainerStyle={styles.tabs}>
           {TABS.map(t => (
             <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && styles.tabActive]}>
               <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
@@ -80,7 +80,7 @@ const Shell: React.FC = () => {
           ))}
         </ScrollView>
       </View>
-      <View style={{flex: 1}}>
+      <View style={styles.screenViewport}>
         {tab === 'home' && <HomeScreen />}
         {tab === 'payroll' && <VoucherScreen kind="payroll" />}
         {tab === 'loans' && <VoucherScreen kind="loans" />}
@@ -115,16 +115,19 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: {flex: 1, backgroundColor: colors.background},
-  header: {backgroundColor: colors.sidebar, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12},
-  headerTitle: {color: '#fff', fontSize: font.h1, fontWeight: '800'},
+  root: {flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: colors.background},
+  header: {flexShrink: 0, backgroundColor: colors.sidebar, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12},
+  headerTitle: {flex: 1, minWidth: 0, color: '#fff', fontSize: font.h1, fontWeight: '800', marginLeft: 8},
   monthChip: {backgroundColor: colors.sidebarActive, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#2C5570'},
   monthChipText: {color: colors.headerText, fontSize: font.small, fontWeight: '700'},
-  tabs: {paddingHorizontal: 8, gap: 6, paddingVertical: 8, backgroundColor: '#EFEADF'},
+  tabStripViewport: {flexShrink: 0, height: 52, backgroundColor: '#EFEADF'},
+  tabStrip: {height: '100%'},
+  tabs: {alignItems: 'center', paddingHorizontal: 8, gap: 6, paddingVertical: 8, backgroundColor: '#EFEADF'},
   tab: {paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E3DCCB'},
   tabActive: {backgroundColor: colors.navy, borderColor: colors.navy},
   tabText: {color: colors.navy, fontSize: font.small, fontWeight: '700'},
   tabTextActive: {color: '#fff'},
+  screenViewport: {flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: '#fff'},
   backdrop: {flex: 1, backgroundColor: 'rgba(15,47,68,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20},
   picker: {backgroundColor: '#fff', borderRadius: 14, padding: 16, width: '100%', maxWidth: 420, direction: 'rtl'},
   pickerTitle: {fontSize: font.h2, fontWeight: '800', color: colors.navy, textAlign: 'center', marginBottom: 10},

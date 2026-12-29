@@ -24,7 +24,7 @@ export const HomeScreen: React.FC = () => {
     }
   };
   return (
-    <ScrollView contentContainerStyle={{padding: 12}}>
+    <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, paddingBottom: 24}} showsVerticalScrollIndicator>
       {lastMsg ? <Note tone="info">{lastMsg}</Note> : null}
       <Card accent={colors.navy}>
         <SectionTitle title="ترحيل الأعداد المالية" badge="٠" />
