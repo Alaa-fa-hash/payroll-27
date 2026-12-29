@@ -3,120 +3,341 @@ import {StyleSheet, Text, View} from 'react-native';
 import type {Payslip} from '../domain/types';
 import {fmt, monthLabel} from '../domain/format';
 
-const NAVY = '#17365D';
-const CREAM = '#FBF7EE';
-const CREAM_EDGE = '#DED4C2';
-const BLUE_HEAD = '#78A8D0';
-const PINK_HEAD = '#DD8997';
-const BLUE_CELL = '#E2EDF7';
-const PINK_CELL = '#F8E5E9';
-const TOTAL_GREY = '#E8E8E6';
-const NET_GREEN = '#E8F5E9';
+const CHARCOAL = '#2F3133';
+const CREAM = '#FAF7F2';
+const CREAM_EDGE = '#D8CFC2';
+const NAVY = '#263746';
+const MONTH_FILL = '#F4EFEA';
+const BLUE_HEAD = '#6B9AC4';
+const PINK_HEAD = '#D48194';
+const BLUE_CELL = '#EAF2FA';
+const PINK_CELL = '#F9E8EC';
+const TOTAL_FILL = '#ECEFF2';
+const NET_GREEN = '#E6F2EC';
+const BODY_FONT = 'IBMPlexSansArabic';
+const TITLE_FONT = 'Cairo-Bold';
+
 export const PAYSLIP_WIDTH = 360;
+export const PAYSLIP_EXPORT_SCALE = 3;
+const OUTER_PADDING = 12;
+const ROW_HEIGHT = 72;
+const ROW_GAP = 6;
+
 export const payslipHeight = (slip: Payslip, scale = 1) => {
   const rows = Math.max(slip.entitlements.length, slip.deductions.length, 1);
-  return Math.ceil((620 + rows * 144) * scale);
+  // Includes the charcoal frame and generous room for a two-line employee name.
+  return Math.ceil((486 + rows * (ROW_HEIGHT + ROW_GAP)) * scale);
 };
 
 interface Props {
   slip: Payslip;
-  index: number;
   month: number;
   year: number;
   scale?: number;
 }
 
-export const PayslipCard: React.FC<Props> = ({slip, index, month, year, scale = 1}) => {
+export const PayslipCard: React.FC<Props> = ({slip, month, year, scale = 1}) => {
   const px = (n: number) => Math.round(n * scale);
-  const amountText = (amount: number) => (
-    <Text style={[s.amount, {fontSize: px(22)}]}>{fmt(amount)} ل.س</Text>
+  const rowCount = Math.max(slip.entitlements.length, slip.deductions.length, 1);
+  const rowIndexes = Array.from({length: rowCount}, (_, i) => i);
+
+  const amount = (value: number, size = 13.5) => (
+    <Text
+      adjustsFontSizeToFit
+      minimumFontScale={0.68}
+      numberOfLines={1}
+      style={[s.amount, {fontSize: px(size), lineHeight: px(size + 4)}]}>
+      {fmt(value)} ل.س
+    </Text>
   );
-  const section = (title: string, items: Payslip['entitlements'], kind: 'blue' | 'pink') => (
-    <View style={{marginBottom: px(16)}}>
-      <View style={[s.sectionHead, {backgroundColor: kind === 'blue' ? BLUE_HEAD : PINK_HEAD, borderRadius: px(16), paddingVertical: px(14), paddingHorizontal: px(20)}]}>
-        <Text style={[s.sectionTitle, {fontSize: px(22)}]}>{title}</Text>
-      </View>
-      <View style={{height: px(8)}} />
-      {items.length === 0 ? (
-        <View style={[s.emptyRow, {paddingVertical: px(16)}]}><Text style={[s.emptyText, {fontSize: px(18)}]}>لا يوجد</Text></View>
-      ) : items.map((item, i) => (
-        <View key={`${item.label}-${i}`} style={[s.dataRow, {backgroundColor: kind === 'blue' ? BLUE_CELL : PINK_CELL, borderRadius: px(14), paddingVertical: px(15), paddingHorizontal: px(18), marginBottom: px(8)}]}>
-          <Text style={[s.itemLabel, {fontSize: px(20)}]}>{item.label}</Text>
-          {amountText(item.amount)}
+
+  const itemColumn = (
+    title: string,
+    items: Payslip['entitlements'],
+    kind: 'blue' | 'pink',
+  ) => {
+    const tint = kind === 'blue' ? BLUE_CELL : PINK_CELL;
+    const head = kind === 'blue' ? BLUE_HEAD : PINK_HEAD;
+    return (
+      <View style={s.column}>
+        <View style={[s.sectionHead, {height: px(34), backgroundColor: head, borderRadius: px(12)}]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+            style={[s.sectionTitle, {fontSize: px(15)}]}>
+            {title}
+          </Text>
         </View>
-      ))}
-    </View>
-  );
+        <View style={{height: px(8)}} />
+        {rowIndexes.map(i => {
+          const item = items[i];
+          return (
+            <View
+              key={`${kind}-${item?.label ?? 'blank'}-${i}`}
+              style={[
+                s.itemCell,
+                {
+                  height: px(ROW_HEIGHT),
+                  marginBottom: i === rowCount - 1 ? 0 : px(ROW_GAP),
+                  backgroundColor: tint,
+                  borderRadius: px(12),
+                  paddingHorizontal: px(8),
+                  paddingVertical: px(6),
+                },
+              ]}>
+              {item ? (
+                <>
+                  <Text
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.68}
+                    numberOfLines={2}
+                    style={[s.itemLabel, {fontSize: px(13.5), lineHeight: px(17)}]}>
+                    {item.label}
+                  </Text>
+                  {amount(item.amount, 13)}
+                </>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
 
   return (
-    <View style={[s.root, {width: px(PAYSLIP_WIDTH), padding: px(26), borderRadius: px(30), borderWidth: px(2)}]}>
-      <View style={[s.header, {paddingBottom: px(18), marginBottom: px(12)}]}>
-        <Text style={[s.title, {fontSize: px(30)}]}>شيك قبض / كشف راتب موظف</Text>
-        <View style={[s.numberBadge, {borderRadius: px(18), paddingHorizontal: px(16), paddingVertical: px(6)}]}>
-          <Text style={[s.number, {fontSize: px(20)}]}>{fmt(index)}</Text>
-        </View>
-      </View>
-      <View style={[s.subtitle, {paddingVertical: px(14), marginBottom: px(16)}]}>
-        <Text style={[s.subtitleText, {fontSize: px(22)}]}>كشف تفصيلي شهر {monthLabel(month, year)}</Text>
-      </View>
-      <View style={[s.employee, {paddingHorizontal: px(8), paddingBottom: px(18), marginBottom: px(18)}]}>
-        <Text style={[s.employeeLabel, {fontSize: px(17), marginBottom: px(5)}]}>اسم الموظف</Text>
-        <Text style={[s.employeeName, {fontSize: px(28)}]}>{slip.employee}</Text>
-      </View>
+    <View
+      collapsable={false}
+      style={[
+        s.frame,
+        {
+          width: px(PAYSLIP_WIDTH),
+          padding: px(OUTER_PADDING),
+          borderRadius: px(34),
+        },
+      ]}>
+      <View
+        style={[
+          s.paper,
+          {
+            width: px(PAYSLIP_WIDTH - OUTER_PADDING * 2),
+            paddingHorizontal: px(18),
+            paddingTop: px(18),
+            paddingBottom: px(18),
+            borderRadius: px(28),
+          },
+        ]}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          style={[s.title, {fontSize: px(22), lineHeight: px(29), marginBottom: px(12)}]}>
+          راتب موظف
+        </Text>
 
-      {section('الاستحقاقات', slip.entitlements, 'blue')}
-      {section('الاستقطاعات', slip.deductions, 'pink')}
-
-      <View style={[s.totals, {borderRadius: px(18), padding: px(16), marginBottom: px(14)}]}>
-        <View style={[s.totalCell, {marginLeft: px(8)}]}>
-          <Text style={[s.totalLabel, {fontSize: px(17), marginBottom: px(7)}]}>إجمالي الاستحقاقات</Text>
-          {amountText(slip.totalEntitlements)}
+        <View style={[s.monthBadge, {borderRadius: px(14), paddingVertical: px(7), paddingHorizontal: px(12), marginBottom: px(14)}]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+            style={[s.monthText, {fontSize: px(16), lineHeight: px(22)}]}>
+            {monthLabel(month, year)}
+          </Text>
         </View>
-        <View style={s.totalCell}>
-          <Text style={[s.totalLabel, {fontSize: px(17), marginBottom: px(7)}]}>إجمالي الاستقطاعات</Text>
-          {amountText(slip.totalDeductions)}
-        </View>
-      </View>
 
-      <View style={[s.net, {borderRadius: px(18), paddingVertical: px(20), paddingHorizontal: px(18)}]}>
-        <Text style={[s.netLabel, {fontSize: px(22)}]}>صافي الراتب</Text>
-        <Text style={[s.netValue, {fontSize: px(26)}]}>{fmt(slip.net)} ل.س</Text>
+        <View style={{marginBottom: px(16)}}>
+          <Text style={[s.employeeLabel, {fontSize: px(13), lineHeight: px(18), marginBottom: px(4)}]}>
+            اسم الموظف
+          </Text>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+            numberOfLines={2}
+            style={[s.employeeName, {fontSize: px(18), lineHeight: px(23)}]}>
+            {slip.employee}
+          </Text>
+        </View>
+
+        <View style={[s.group, {borderRadius: px(20), borderWidth: px(1), padding: px(10), marginBottom: px(14)}]}>
+          <View style={s.columns}>
+            {itemColumn('الاستحقاقات', slip.entitlements, 'blue')}
+            {itemColumn('الاستقطاعات', slip.deductions, 'pink')}
+          </View>
+        </View>
+
+        <View style={[s.totalsGroup, {borderRadius: px(16), borderWidth: px(1), padding: px(8), marginBottom: px(14)}]}>
+          <View style={s.columns}>
+            <View style={[s.totalCell, {minHeight: px(76), borderRadius: px(12), paddingVertical: px(8), paddingHorizontal: px(5)}]}>
+              <Text
+                adjustsFontSizeToFit
+                minimumFontScale={0.76}
+                numberOfLines={2}
+                style={[s.totalLabel, {fontSize: px(12.5), lineHeight: px(16), marginBottom: px(4)}]}>
+                إجمالي الاستحقاقات
+              </Text>
+              {amount(slip.totalEntitlements, 13.5)}
+            </View>
+            <View style={[s.totalCell, {minHeight: px(76), borderRadius: px(12), paddingVertical: px(8), paddingHorizontal: px(5)}]}>
+              <Text
+                adjustsFontSizeToFit
+                minimumFontScale={0.76}
+                numberOfLines={2}
+                style={[s.totalLabel, {fontSize: px(12.5), lineHeight: px(16), marginBottom: px(4)}]}>
+                إجمالي الاستقطاعات
+              </Text>
+              {amount(slip.totalDeductions, 13.5)}
+            </View>
+          </View>
+        </View>
+
+        <View style={[s.net, {minHeight: px(66), borderRadius: px(16), paddingVertical: px(12), paddingHorizontal: px(12)}]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
+            style={[s.netLabel, {fontSize: px(15), lineHeight: px(21)}]}>
+            صافي الراتب المصروف
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.65}
+            style={[s.netValue, {fontSize: px(21), lineHeight: px(27)}]}>
+            {fmt(slip.net)} ل.س
+          </Text>
+        </View>
       </View>
     </View>
   );
 };
 
 const s = StyleSheet.create({
-  root: {
+  frame: {
+    alignSelf: 'center',
+    backgroundColor: CHARCOAL,
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  paper: {
     backgroundColor: CREAM,
     borderColor: CREAM_EDGE,
+    borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#24344A',
-    shadowOffset: {width: 0, height: 6},
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowColor: '#101719',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 1,
   },
-  header: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  title: {color: NAVY, fontWeight: '800', flexShrink: 1},
-  numberBadge: {backgroundColor: '#F0EBDD', marginLeft: 12},
-  number: {color: NAVY, fontWeight: '800'},
-  subtitle: {alignItems: 'center', backgroundColor: '#F2EEE5', borderRadius: 14},
-  subtitleText: {color: NAVY, fontWeight: '700', textAlign: 'center'},
-  employee: {borderBottomWidth: 1, borderBottomColor: CREAM_EDGE},
-  employeeLabel: {color: NAVY},
-  employeeName: {color: NAVY, fontWeight: '800'},
-  sectionHead: {alignItems: 'center'},
-  sectionTitle: {color: '#F8F0DD', fontWeight: '800'},
-  dataRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 58},
-  itemLabel: {color: NAVY, fontWeight: '600', flex: 1, textAlign: 'right', marginLeft: 14},
-  amount: {color: NAVY, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: 'left'},
-  emptyRow: {alignItems: 'center'},
-  emptyText: {color: NAVY},
-  totals: {flexDirection: 'row', backgroundColor: TOTAL_GREY},
-  totalCell: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  totalLabel: {color: NAVY, fontWeight: '800', textAlign: 'center'},
-  net: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: NET_GREEN},
-  netLabel: {color: NAVY, fontWeight: '800'},
-  netValue: {color: NAVY, fontWeight: '900'},
+  title: {
+    color: NAVY,
+    fontFamily: TITLE_FONT,
+    textAlign: 'center',
+  },
+  monthBadge: {
+    backgroundColor: MONTH_FILL,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monthText: {
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  employeeLabel: {
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '400',
+  },
+  employeeName: {
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+  },
+  group: {
+    borderColor: CREAM_EDGE,
+  },
+  columns: {
+    flexDirection: 'row',
+    direction: 'rtl',
+    gap: 8,
+  },
+  column: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sectionHead: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  itemCell: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  itemLabel: {
+    flexShrink: 1,
+    width: '100%',
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '400',
+    textAlign: 'center',
+  },
+  amount: {
+    flexShrink: 1,
+    width: '100%',
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  totalsGroup: {
+    borderColor: CREAM_EDGE,
+  },
+  totalCell: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: TOTAL_FILL,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  totalLabel: {
+    width: '100%',
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  net: {
+    flexDirection: 'row',
+    direction: 'rtl',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: NET_GREEN,
+  },
+  netLabel: {
+    flex: 1,
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    textAlign: 'right',
+  },
+  netValue: {
+    flex: 1,
+    color: NAVY,
+    fontFamily: BODY_FONT,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'left',
+  },
 });

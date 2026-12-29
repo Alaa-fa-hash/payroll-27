@@ -3,7 +3,7 @@ import {Alert, Dimensions, ScrollView, Text, View} from 'react-native';
 import {captureRef} from 'react-native-view-shot';
 import {useApp} from '../state/AppState';
 import {Btn, Card, EmptyState, Row, SectionTitle} from '../components/ui';
-import {PayslipCard, PAYSLIP_WIDTH, payslipHeight} from '../components/PayslipCard';
+import {PayslipCard, PAYSLIP_EXPORT_SCALE, PAYSLIP_WIDTH, payslipHeight} from '../components/PayslipCard';
 import {fmt, monthLabel} from '../domain/format';
 import {buildPayslips, writePayslipsWorkbookBase64} from '../domain/excel';
 import {sharePng, shareWorkbook} from '../services/files';
@@ -13,6 +13,7 @@ export const PayslipsScreen: React.FC = () => {
   const {result, month, year, report} = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   const exportRefs = useRef<Record<number, any>>({});
+  const exportSizes = useRef<Record<number, {width: number; height: number}>>({});
   const cardWidth = Math.max(1, Dimensions.get('window').width - 48);
   const scale = Math.min(1, cardWidth / PAYSLIP_WIDTH);
   if (!result) return <EmptyState text="استورد تقرير HR أولًا لعرض شيكات القبض." />;
@@ -22,12 +23,17 @@ export const PayslipsScreen: React.FC = () => {
     const slip = payslips[i];
     const node = exportRefs.current[i];
     if (!node) return;
+    const displayWidth = PAYSLIP_WIDTH * scale;
+    const measured = exportSizes.current[i];
+    const captureWidth = PAYSLIP_WIDTH * PAYSLIP_EXPORT_SCALE;
+    const displayHeight = measured?.height ?? payslipHeight(slip, scale);
+    const measuredWidth = measured?.width ?? displayWidth;
     const b64 = await captureRef(node, {
       format: 'png',
       quality: 1,
       result: 'base64',
-      width: PAYSLIP_WIDTH * 2,
-      height: payslipHeight(slip, scale) * 2,
+      width: captureWidth,
+      height: Math.round(displayHeight * captureWidth / measuredWidth),
     });
     await sharePng(`شيك_${slip.employee}_${monthLabel(month, year)}.png`, b64);
   };
@@ -87,8 +93,12 @@ export const PayslipsScreen: React.FC = () => {
         {payslips.map((slip, i) => (
           <View key={`${slip.employee}-${i}`} style={{width: cardWidth, alignItems: 'center', marginBottom: 18}}>
             <View style={{width: cardWidth, height: payslipHeight(slip, scale) + 16 * scale, alignItems: 'center', overflow: 'visible'}}>
-              <View ref={node => { exportRefs.current[i] = node; }} collapsable={false}>
-                <PayslipCard slip={slip} index={i + 1} month={month} year={year} scale={scale} />
+              <View
+                ref={node => { exportRefs.current[i] = node; }}
+                collapsable={false}
+                onLayout={event => { exportSizes.current[i] = event.nativeEvent.layout; }}
+                style={{width: PAYSLIP_WIDTH * scale}}>
+                <PayslipCard slip={slip} month={month} year={year} scale={scale} />
               </View>
             </View>
             <View style={{alignSelf: 'stretch', marginTop: 8}}>
