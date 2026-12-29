@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Alert, Pressable, ScrollView, Text, View} from 'react-native';
+import {Alert, Pressable, Text, View} from 'react-native';
 import {useApp} from '../state/AppState';
 import {Btn, Card, Note, Row, SectionTitle} from '../components/ui';
 import {fmt, monthLabel} from '../domain/format';
@@ -24,7 +24,7 @@ export const HomeScreen: React.FC = () => {
     }
   };
   return (
-    <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, paddingBottom: 24}} showsVerticalScrollIndicator>
+    <View style={{padding: 12, paddingBottom: 24}}>
       {lastMsg ? <Note tone="info">{lastMsg}</Note> : null}
       <Card accent={colors.navy}>
         <SectionTitle title="ترحيل الأعداد المالية" badge="٠" />
@@ -120,6 +120,6 @@ export const HomeScreen: React.FC = () => {
         </Card>
       ) : null}
       {result?.warnings.length ? <Note>{result.warnings.join('\n')}</Note> : null}
-    </ScrollView>
+    </View>
   );
 };

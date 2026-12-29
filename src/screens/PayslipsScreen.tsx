@@ -1,5 +1,5 @@
 import React, {useRef, useState} from 'react';
-import {Alert, Dimensions, ScrollView, Text, View} from 'react-native';
+import {Alert, Dimensions, Text, View} from 'react-native';
 import {captureRef} from 'react-native-view-shot';
 import {useApp} from '../state/AppState';
 import {ActionBar, Btn, Card, EmptyState, Row, SectionTitle} from '../components/ui';
@@ -16,7 +16,7 @@ export const PayslipsScreen: React.FC = () => {
   const exportSizes = useRef<Record<number, {width: number; height: number}>>({});
   const cardWidth = Math.max(1, Dimensions.get('window').width - 48);
   const scale = Math.min(1, cardWidth / PAYSLIP_WIDTH);
-  if (!result) return <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, flexGrow: 1}}><EmptyState text="استورد تقرير HR أولًا لعرض شيكات القبض." /></ScrollView>;
+  if (!result) return <View style={{padding: 12, paddingBottom: 24}}><EmptyState text="استورد تقرير HR أولًا لعرض شيكات القبض." /></View>;
   const {payslips} = result;
 
   const exportPng = async (i: number) => {
@@ -64,17 +64,12 @@ export const PayslipsScreen: React.FC = () => {
   };
 
   return (
-    <View style={{flex: 1, minHeight: 0, overflow: 'hidden'}}>
+    <View>
       <ActionBar>
         <Btn small style={{flex: 1, minWidth: 0}} label="تصدير الصور PNG" onPress={exportAll} loading={busy === 'png-all'} disabled={!!busy} />
         <Btn small style={{flex: 1, minWidth: 0}} label="تصدير Excel" variant="navy" onPress={exportExcel} loading={busy === 'xlsx'} disabled={!!busy} />
       </ActionBar>
-      <ScrollView
-        style={{flex: 1, minHeight: 0}}
-        contentContainerStyle={{paddingHorizontal: 12, paddingTop: 10, paddingBottom: 28, alignItems: 'center', flexGrow: 1}}
-        showsVerticalScrollIndicator
-        persistentScrollbar
-        nestedScrollEnabled>
+      <View style={{paddingHorizontal: 12, paddingTop: 10, paddingBottom: 28, alignItems: 'center'}}>
         <View style={{width: cardWidth + 24}}>
           <Card style={{marginBottom: 10}}>
             <SectionTitle title="شيكات القبض" badge="٣" />
@@ -116,7 +111,7 @@ export const PayslipsScreen: React.FC = () => {
             </View>
           </View>
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 };

@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Alert, ScrollView, Text, View} from 'react-native';
+import {Alert, Text, View} from 'react-native';
 import {useApp} from '../state/AppState';
 import {ActionBar, Btn, Card, EmptyState, Row, SectionTitle, Table, HScrollTable} from '../components/ui';
 import {fmt, monthLabel} from '../domain/format';
@@ -27,7 +27,7 @@ export const EntitlementsScreen: React.FC = () => {
   const {result, month, year, report} = useApp();
   const {busy, run} = useExport(`صافي_راتب_الموظفين_${monthLabel(month, year)}.xlsx`, () =>
     result ? {base64: writeWorkbookBase64(buildEntitlementsReport(result, report?.fileName ?? ''))} : null);
-  if (!result) return <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, flexGrow: 1}}><EmptyState text="استورد تقرير HR أولًا." /></ScrollView>;
+  if (!result) return <View style={{padding: 12, paddingBottom: 24}}><EmptyState text="استورد تقرير HR أولًا." /></View>;
   const rows = result.employees.flatMap(r => {
     const slip = result.payslips.find(p => p.employee === r.emp.name)!;
     const extras = slip.entitlements.slice(1);
@@ -39,11 +39,11 @@ export const EntitlementsScreen: React.FC = () => {
   });
   const total = result.employees.reduce((s, r) => s + r.reportEntitlements, 0);
   return (
-    <View style={{flex: 1, minHeight: 0, overflow: 'hidden'}}>
+    <View>
       <ActionBar>
         <Btn small style={{minWidth: 210, maxWidth: '100%'}} label="تصدير صافي راتب الموظفين" onPress={run} loading={busy} />
       </ActionBar>
-      <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, paddingBottom: 24}} showsVerticalScrollIndicator>
+      <View style={{padding: 12, paddingBottom: 24}}>
       <Card>
         <SectionTitle title="صافي راتب الموظفين" badge="٥" />
         <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>ما استحقه الموظف فعليًا هذا الشهر حسب تقرير HR، بغض النظر عن راتبه وقبضاته.</Text>
@@ -55,7 +55,7 @@ export const EntitlementsScreen: React.FC = () => {
           <Table headers={['الموظف', 'الإجمالي', 'تفصيلي', 'البيان']} widths={[150, 110, 110, 150]} moneyCols={[1, 2]} rows={rows} footer={['المجموع', fmt(total), '', '']} />
         </View>
       </HScrollTable>
-      </ScrollView>
+      </View>
     </View>
   );
 };
@@ -64,16 +64,16 @@ export const DeductionsScreen: React.FC = () => {
   const {result, month, year, report} = useApp();
   const {busy, run} = useExport(`تقرير_الحسومات_${monthLabel(month, year)}.xlsx`, () =>
     result ? {base64: writeWorkbookBase64(buildDeductionsReport(result, report?.fileName ?? ''))} : null);
-  if (!result) return <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, flexGrow: 1}}><EmptyState text="استورد تقرير HR أولًا." /></ScrollView>;
+  if (!result) return <View style={{padding: 12, paddingBottom: 24}}><EmptyState text="استورد تقرير HR أولًا." /></View>;
   const totals = new Map<string, number>();
   result.deductions.forEach(d => totals.set(d.employee, (totals.get(d.employee) ?? 0) + d.amount));
   const sum = result.deductions.reduce((s, d) => s + d.amount, 0);
   return (
-    <View style={{flex: 1, minHeight: 0, overflow: 'hidden'}}>
+    <View>
       <ActionBar>
         <Btn small style={{minWidth: 190, maxWidth: '100%'}} label="تصدير تقرير الحسومات" onPress={run} loading={busy} />
       </ActionBar>
-      <ScrollView style={{flex: 1, minHeight: 0}} contentContainerStyle={{padding: 12, paddingBottom: 24}} showsVerticalScrollIndicator>
+      <View style={{padding: 12, paddingBottom: 24}}>
       <Card>
         <SectionTitle title="تقرير الحسومات والاستقطاعات" badge="٦" />
         <Text style={{color: colors.muted, fontSize: font.small, marginBottom: 8}}>كل ما يُحسم على كل موظف: القرض، الغياب، التأخير، والسلفة الشهرية، مع إجمالي الحسومات.</Text>
@@ -91,7 +91,7 @@ export const DeductionsScreen: React.FC = () => {
           />
         </View>
       </HScrollTable>
-      </ScrollView>
+      </View>
     </View>
   );
 };

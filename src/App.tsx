@@ -65,38 +65,44 @@ const Shell: React.FC = () => {
   return (
     <View style={[styles.root, {direction: 'rtl', paddingTop: insets.top}]}>
       <StatusBar barStyle="light-content" />
-      <View style={styles.header}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.headerTitle}>{title}</Text>
-        <TouchableOpacity onPress={() => setPicker(true)} style={styles.monthChip}>
-          <Text style={styles.monthChipText}>{monthLabel(month, year)} ▾</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={styles.tabStripViewport}>
-        <ScrollView style={styles.tabStrip} horizontal showsHorizontalScrollIndicator persistentScrollbar contentContainerStyle={styles.tabs}>
-          {TABS.map(t => (
-            <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && styles.tabActive]}>
-              <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-      <View style={styles.screenViewport}>
-        {tab === 'home' && <HomeScreen />}
-        {tab === 'payroll' && <VoucherScreen kind="payroll" />}
-        {tab === 'loans' && <VoucherScreen kind="loans" />}
-        {tab === 'payslips' && <PayslipsScreen />}
-        {tab === 'remaining' && <VoucherScreen kind="remaining" />}
-        {tab === 'entitlements' && <EntitlementsScreen />}
-        {tab === 'deductions' && <DeductionsScreen />}
-        {loading ? (
-          <View style={styles.busyOverlay} pointerEvents="auto">
-            <View style={styles.busyBox}>
-              <ActivityIndicator color={colors.gold} size="large" />
-              <Text style={styles.busyText}>{busy ?? 'جارٍ العمل...'}</Text>
-            </View>
+      <ScrollView
+        style={styles.pageScroll}
+        contentContainerStyle={styles.pageContent}
+        showsVerticalScrollIndicator
+        nestedScrollEnabled>
+        <View style={styles.header}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.headerTitle}>{title}</Text>
+          <TouchableOpacity onPress={() => setPicker(true)} style={styles.monthChip}>
+            <Text style={styles.monthChipText}>{monthLabel(month, year)} ▾</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.tabStripViewport}>
+          <ScrollView style={styles.tabStrip} horizontal showsHorizontalScrollIndicator persistentScrollbar nestedScrollEnabled contentContainerStyle={styles.tabs}>
+            {TABS.map(t => (
+              <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && styles.tabActive]}>
+                <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+        <View style={styles.screenContent}>
+          {tab === 'home' && <HomeScreen />}
+          {tab === 'payroll' && <VoucherScreen kind="payroll" />}
+          {tab === 'loans' && <VoucherScreen kind="loans" />}
+          {tab === 'payslips' && <PayslipsScreen />}
+          {tab === 'remaining' && <VoucherScreen kind="remaining" />}
+          {tab === 'entitlements' && <EntitlementsScreen />}
+          {tab === 'deductions' && <DeductionsScreen />}
+        </View>
+      </ScrollView>
+      {loading ? (
+        <View style={styles.busyOverlay} pointerEvents="auto">
+          <View style={styles.busyBox}>
+            <ActivityIndicator color={colors.gold} size="large" />
+            <Text style={styles.busyText}>{busy ?? 'جارٍ العمل...'}</Text>
           </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
       <MonthPicker visible={picker} onClose={() => setPicker(false)} />
     </View>
   );
@@ -115,7 +121,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: {flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: colors.background},
+  root: {flex: 1, minHeight: 0, backgroundColor: colors.background},
+  pageScroll: {flex: 1},
+  pageContent: {flexGrow: 1},
   header: {flexShrink: 0, backgroundColor: colors.sidebar, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12},
   headerTitle: {flex: 1, minWidth: 0, color: '#fff', fontSize: font.h1, fontWeight: '800', marginLeft: 8},
   monthChip: {backgroundColor: colors.sidebarActive, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#2C5570'},
@@ -127,7 +135,7 @@ const styles = StyleSheet.create({
   tabActive: {backgroundColor: colors.navy, borderColor: colors.navy},
   tabText: {color: colors.navy, fontSize: font.small, fontWeight: '700'},
   tabTextActive: {color: '#fff'},
-  screenViewport: {flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: '#fff'},
+  screenContent: {minHeight: 0, backgroundColor: '#fff'},
   backdrop: {flex: 1, backgroundColor: 'rgba(15,47,68,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20},
   picker: {backgroundColor: '#fff', borderRadius: 14, padding: 16, width: '100%', maxWidth: 420, direction: 'rtl'},
   pickerTitle: {fontSize: font.h2, fontWeight: '800', color: colors.navy, textAlign: 'center', marginBottom: 10},
