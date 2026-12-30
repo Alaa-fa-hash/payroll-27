@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import type {Payslip} from '../domain/types';
-import {fmt, monthLabel} from '../domain/format';
+import {fmt, monthLabel, payslipDisplayLabel} from '../domain/format';
 
 const CHARCOAL = '#2F3133';
 const CREAM = '#FAF7F2';
@@ -91,7 +91,7 @@ export const PayslipCard: React.FC<Props> = ({slip, month, year, scale = 1}) => 
                     minimumFontScale={0.68}
                     numberOfLines={2}
                     style={[s.itemLabel, {fontSize: px(13.5), lineHeight: px(17)}]}>
-                    {item.label}
+                    {payslipDisplayLabel(item.label)}
                   </Text>
                   {amount(item.amount, 13)}
                 </>

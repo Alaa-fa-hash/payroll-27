@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx-js-style';
 import {strFromU8, strToU8, unzipSync, zipSync} from 'fflate';
 import {buildNetComparisons} from './engine';
-import {monthLabel} from './format';
+import {monthLabel, payslipDisplayLabel} from './format';
 import type {MonthResult} from './types';
 
 type Cell = {v: string | number; s?: object};
@@ -368,11 +368,11 @@ export const buildPayslips = (result: MonthResult, source: string) => {
         const d = p.deductions[k];
         allCells(row, colors.cream);
         if (e) {
-          setMerge(ws, row, 0, 1, e.label, cardStyle(colors.ent));
+          setMerge(ws, row, 0, 1, payslipDisplayLabel(e.label), cardStyle(colors.ent));
           put(ws, row, 2, {v: e.amount, s: moneyCardStyle(colors.ent)});
         }
         if (d) {
-          setMerge(ws, row, 3, 4, d.label, cardStyle(colors.ded));
+          setMerge(ws, row, 3, 4, payslipDisplayLabel(d.label), cardStyle(colors.ded));
           put(ws, row, 5, {v: d.amount, s: moneyCardStyle(colors.ded)});
         }
         ws['!rows']![row] = {hpt: 20};

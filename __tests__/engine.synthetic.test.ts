@@ -1,8 +1,8 @@
 import {buildNetComparisons, computeMonth} from '../src/domain/engine';
 import {parseHrRows} from '../src/domain/hr';
 import {parseAccountRows} from '../src/domain/accounts';
-import {roundCash} from '../src/domain/format';
-import {buildRemainingDues} from '../src/domain/excel';
+import {payslipDisplayLabel, roundCash} from '../src/domain/format';
+import {buildPayslips, buildRemainingDues} from '../src/domain/excel';
 
 const header = ['رمز الموظف', 'الراتب المستحق', 'اسم الموظف', 'الراتب المقطوع', 'التعويضات', 'إجمالي الراتب', 'سلفة شهرية', 'أيام غياب غير مبرر', 'تاخير غير مبرر', 'بدل مواصلات', 'مكافأة عدم تأخر', 'مكافأة عدم غياب', 'قرض على الراتب', 'عمولات بيع', 'بدل مكالمات جوال', 'حوافز', 'الراتب الصافي', 'حسم مكافأة عدم تأخر', 'حسم مكافأة عدم غياب'];
 const rows = [
@@ -85,5 +85,25 @@ describe('payroll engine rules', () => {
     expect(comparisonSheet.D6).toMatchObject({v: -3_000, f: 'C6-B6'});
     expect(comparisonSheet.E6).toMatchObject({v: 3_000, f: 'ABS(D6)'});
     expect(comparisonSheet.E8).toMatchObject({v: 3_000, f: 'SUM(E4:E6)'});
+  });
+
+  it('uses concise receipt labels in Excel and keeps totals and net as live formulas', () => {
+    expect(payslipDisplayLabel('السلفة الشهرية المسحوبة')).toBe('سلفة');
+    expect(payslipDisplayLabel('حسم غياب غير مبرر')).toBe('غياب');
+    expect(payslipDisplayLabel('حسم تأخير غير مبرر')).toBe('تأخير');
+    expect(payslipDisplayLabel('قرض على الراتب')).toBe('قرض');
+    expect(payslipDisplayLabel('عمولات بيع')).toBe('عمولات بيع');
+
+    const workbook = buildPayslips(result, 'synthetic.xlsx');
+    const sheet = workbook.Sheets['شيكات 1-3'];
+    const values = Object.values(sheet).filter(cell => cell && typeof cell === 'object' && 'v' in cell).map(cell => (cell as {v: unknown}).v);
+    expect(values).toContain('سلفة');
+    expect(values).toContain('غياب');
+    expect(values).toContain('تأخير');
+    expect(values).not.toContain('السلفة الشهرية المسحوبة');
+    const formulas = Object.values(sheet).filter(cell => cell && typeof cell === 'object' && 'f' in cell).map(cell => (cell as {f: string}).f);
+    expect(formulas.some(formula => formula.startsWith('SUM(C'))).toBe(true);
+    expect(formulas.some(formula => formula.startsWith('SUM(F'))).toBe(true);
+    expect(formulas.some(formula => formula.startsWith('MAX(0,C'))).toBe(true);
   });
 });

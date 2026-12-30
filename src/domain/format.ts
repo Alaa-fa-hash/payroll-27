@@ -22,6 +22,17 @@ export const fmt = (value: number): string =>
 
 export const fmtMoney = (value: number): string => `${fmt(value)} ل.س`;
 
+/** Short labels used only on payslip cards, exported images, and payslip Excel sheets. */
+export const payslipDisplayLabel = (label: string): string => {
+  const shortLabels: Record<string, string> = {
+    'قرض على الراتب': 'قرض',
+    'حسم غياب غير مبرر': 'غياب',
+    'حسم تأخير غير مبرر': 'تأخير',
+    'السلفة الشهرية المسحوبة': 'سلفة',
+  };
+  return shortLabels[label] ?? label;
+};
+
 export const monthLabel = (month: number, year: number): string =>
   `${MONTHS[Math.max(0, Math.min(11, month - 1))]} ${year}`;
 
