@@ -14,8 +14,6 @@ const BLUE_CELL = '#EAF2FA';
 const PINK_CELL = '#F9E8EC';
 const TOTAL_FILL = '#ECEFF2';
 const NET_GREEN = '#E6F2EC';
-const BODY_FONT = 'IBMPlexSansArabic';
-const TITLE_FONT = 'Cairo-Bold';
 
 export const PAYSLIP_WIDTH = 360;
 export const PAYSLIP_EXPORT_SCALE = 3;
@@ -231,7 +229,6 @@ const s = StyleSheet.create({
   },
   title: {
     color: NAVY,
-    fontFamily: TITLE_FONT,
     textAlign: 'center',
   },
   monthBadge: {
@@ -241,18 +238,15 @@ const s = StyleSheet.create({
   },
   monthText: {
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     textAlign: 'center',
   },
   employeeLabel: {
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '400',
   },
   employeeName: {
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
   },
   group: {
@@ -274,7 +268,6 @@ const s = StyleSheet.create({
   },
   sectionTitle: {
     color: '#FFFFFF',
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -287,7 +280,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
     width: '100%',
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '400',
     textAlign: 'center',
   },
@@ -295,7 +287,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
     width: '100%',
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
@@ -313,7 +304,6 @@ const s = StyleSheet.create({
   totalLabel: {
     width: '100%',
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -328,14 +318,12 @@ const s = StyleSheet.create({
   netLabel: {
     flex: 1,
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     textAlign: 'right',
   },
   netValue: {
     flex: 1,
     color: NAVY,
-    fontFamily: BODY_FONT,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'left',

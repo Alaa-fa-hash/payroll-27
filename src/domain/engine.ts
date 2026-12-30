@@ -1,7 +1,7 @@
 import {monthLabel, roundCash} from './format';
 import {nameKey} from './normalize';
 import type {
-  AccountDirectory, ComputedEmployee, DeductionLine, Employee, HrReport, Line, MonthResult, Payslip, PayslipItem,
+  AccountDirectory, ComputedEmployee, DeductionLine, Employee, HrReport, Line, MonthResult, NetComparison, Payslip, PayslipItem,
 } from './types';
 
 interface EngineInput {
@@ -10,6 +10,18 @@ interface EngineInput {
   month: number;
   year: number;
 }
+
+/** Compare the displayed app net with HR net, ignoring blank HR cells. */
+export const buildNetComparisons = (result: MonthResult): NetComparison[] =>
+  result.employees.flatMap(row => {
+    // Older saved reports do not have hrNetPresent; treat their zero values as blank for compatibility.
+    const hasHrNet = row.emp.hrNetPresent ?? (row.emp.hrNet !== 0);
+    if (!hasHrNet) return [];
+    const hrNet = roundCash(row.emp.hrNet);
+    const appNet = roundCash(row.net);
+    const difference = appNet - hrNet;
+    return [{employee: row.emp.name, hrNet, appNet, difference, absoluteDifference: Math.abs(difference)}];
+  });
 
 export const computeMonth = ({report, accounts, month, year}: EngineInput): MonthResult => {
   const period = `شهر ${monthLabel(month, year)}`;

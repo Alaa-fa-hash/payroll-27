@@ -91,6 +91,7 @@ export const parseHrRows = (
       extraEntitlements: [], extraDeductions: [],
     };
     NUMERIC_FIELDS.forEach(f => ((emp as unknown as Record<string, number>)[f] = toNumber(rec[f])));
+    emp.hrNetPresent = rec.hrNet !== undefined && rec.hrNet !== null && String(rec.hrNet).trim() !== '';
     headers.forEach((h, i) => {
       if (!h || HEADERS[norm(h)]) return;
       const rule = rules[h];

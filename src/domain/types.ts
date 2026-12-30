@@ -31,6 +31,8 @@ export interface Employee {
   bonusNoAbsence: number;
   loan: number;
   hrNet: number;
+  /** False when the HR net cell was blank; optional for compatibility with previously saved reports. */
+  hrNetPresent?: boolean;
   dedBonusNoLate: number;
   dedBonusNoAbsence: number;
   commission: number;
@@ -38,6 +40,14 @@ export interface Employee {
   incentive: number;
   extraEntitlements: ExtraLine[];
   extraDeductions: ExtraLine[];
+}
+
+export interface NetComparison {
+  employee: string;
+  hrNet: number;
+  appNet: number;
+  difference: number;
+  absoluteDifference: number;
 }
 
 export interface HrReport {

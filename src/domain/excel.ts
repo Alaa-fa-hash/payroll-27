@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx-js-style';
 import {strFromU8, strToU8, unzipSync, zipSync} from 'fflate';
+import {buildNetComparisons} from './engine';
 import {monthLabel} from './format';
 import type {MonthResult} from './types';
 
@@ -87,7 +88,7 @@ const addSourceSheet = (wb: XLSX.WorkBook, sourceName: string, result: MonthResu
   XLSX.utils.book_append_sheet(wb, ws, 'المصدر');
 };
 
-const accountingSheet = (title: string, rows: {code: string; debit: number; credit: number; statement: string; name: string}[], result: MonthResult, source: string) => {
+const accountingSheet = (title: string, rows: {code: string; debit: number; credit: number; statement: string; name: string}[], result: MonthResult, source: string, includeSource = true) => {
   const wb = XLSX.utils.book_new();
   const ws = newSheet(title, 5);
   ['رمز الحساب', 'مدين', 'دائن', 'البيان', 'اسم الحساب'].forEach((h, i) => put(ws, 0, i, {v: h, s: headerStyle}));
@@ -109,15 +110,69 @@ const accountingSheet = (title: string, rows: {code: string; debit: number; cred
   finish(ws, totalRow + 1, 5);
   ws['!views'] = [{RTL: true}];
   XLSX.utils.book_append_sheet(wb, ws, title);
-  addSourceSheet(wb, source, result);
+  if (includeSource) addSourceSheet(wb, source, result);
   return wb;
+};
+
+const addNetComparisonSheet = (wb: XLSX.WorkBook, result: MonthResult) => {
+  const comparisons = buildNetComparisons(result);
+  const ws = newSheet('فروقات HR والتطبيق', 5);
+  addTitle(ws, `مقارنة صافي HR والتطبيق عن ${monthLabel(result.month, result.year)}`, 5);
+  const subtitle = comparisons.length
+    ? 'الفرق = صافي التطبيق − صافي HR. الخلايا الفارغة في HR لا تدخل المقارنة.'
+    : 'لا توجد قيم في عمود «الراتب الصافي» في HR لإجراء المقارنة.';
+  for (let c = 0; c < 5; c++) put(ws, 1, c, {v: c === 0 ? subtitle : '', s: textStyle()});
+  ws['!merges'] = [...(ws['!merges'] ?? []), {s: {r: 1, c: 0}, e: {r: 1, c: 4}}];
+  ws['!rows']![1] = {hpt: 26};
+  ['اسم الموظف', 'صافي HR', 'صافي التطبيق', 'الفرق (التطبيق − HR)', 'الفرق المطلق'].forEach((h, i) =>
+    put(ws, 2, i, {v: h, s: headerStyle}));
+  comparisons.forEach((comparison, i) => {
+    const r = i + 3;
+    put(ws, r, 0, {v: comparison.employee, s: textStyle()});
+    put(ws, r, 1, {v: comparison.hrNet, s: moneyStyle()});
+    put(ws, r, 2, {v: comparison.appNet, s: moneyStyle()});
+    putFormula(ws, r, 3, comparison.difference, `C${r + 1}-B${r + 1}`, moneyStyle());
+    putFormula(ws, r, 4, comparison.absoluteDifference, `ABS(D${r + 1})`, moneyStyle());
+    ws['!rows']![r] = {hpt: 21};
+  });
+  const netTotalRow = comparisons.length + 3;
+  const absoluteTotalRow = netTotalRow + 1;
+  const totalSigned = comparisons.reduce((sum, c) => sum + c.difference, 0);
+  const totalAbsolute = comparisons.reduce((sum, c) => sum + c.absoluteDifference, 0);
+  const totalLabelStyle = textStyle(true);
+  for (let c = 0; c < 3; c++) {
+    put(ws, netTotalRow, c, {v: c === 0 ? 'صافي الفروقات (التطبيق − HR)' : '', s: totalLabelStyle});
+    put(ws, absoluteTotalRow, c, {v: c === 0 ? 'إجمالي الفروقات المطلقة' : '', s: totalLabelStyle});
+  }
+  ws['!merges'] = [...(ws['!merges'] ?? []),
+    {s: {r: netTotalRow, c: 0}, e: {r: netTotalRow, c: 2}},
+    {s: {r: absoluteTotalRow, c: 0}, e: {r: absoluteTotalRow, c: 2}},
+  ];
+  if (comparisons.length) {
+    putFormula(ws, netTotalRow, 3, totalSigned, `SUM(D4:D${comparisons.length + 3})`, moneyStyle(true));
+    putFormula(ws, absoluteTotalRow, 4, totalAbsolute, `SUM(E4:E${comparisons.length + 3})`, moneyStyle(true));
+  } else {
+    put(ws, netTotalRow, 3, {v: 0, s: moneyStyle(true)});
+    put(ws, absoluteTotalRow, 4, {v: 0, s: moneyStyle(true)});
+  }
+  put(ws, netTotalRow, 4, {v: '', s: moneyStyle(true)});
+  put(ws, absoluteTotalRow, 3, {v: '', s: moneyStyle(true)});
+  ws['!rows']![netTotalRow] = {hpt: 23};
+  ws['!rows']![absoluteTotalRow] = {hpt: 23};
+  finish(ws, absoluteTotalRow + 1, 5);
+  ws['!cols'] = [{wch: 28}, {wch: 18}, {wch: 20}, {wch: 24}, {wch: 20}];
+  ws['!views'] = [{RTL: true, showGridLines: false}];
+  XLSX.utils.book_append_sheet(wb, ws, 'فروقات HR والتطبيق');
 };
 
 export const buildPayrollVoucher = (result: MonthResult, source: string) =>
   accountingSheet('سند الرواتب', result.payrollVoucher, result, source);
 
-export const buildRemainingDues = (result: MonthResult, source: string) =>
-  accountingSheet('سند باقي المستحقات', result.remainingDues, result, source);
+export const buildRemainingDues = (result: MonthResult, source: string) => {
+  const wb = accountingSheet('سند باقي المستحقات', result.remainingDues, result, source, false);
+  addNetComparisonSheet(wb, result);
+  return wb;
+};
 
 export const buildLoanVoucher = (result: MonthResult, source: string) =>
   accountingSheet('سند خصم القروض', result.loanVoucher, result, source);

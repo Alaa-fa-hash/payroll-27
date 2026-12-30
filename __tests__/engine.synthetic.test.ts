@@ -1,14 +1,15 @@
-import {computeMonth} from '../src/domain/engine';
+import {buildNetComparisons, computeMonth} from '../src/domain/engine';
 import {parseHrRows} from '../src/domain/hr';
 import {parseAccountRows} from '../src/domain/accounts';
 import {roundCash} from '../src/domain/format';
+import {buildRemainingDues} from '../src/domain/excel';
 
 const header = ['رمز الموظف', 'الراتب المستحق', 'اسم الموظف', 'الراتب المقطوع', 'التعويضات', 'إجمالي الراتب', 'سلفة شهرية', 'أيام غياب غير مبرر', 'تاخير غير مبرر', 'بدل مواصلات', 'مكافأة عدم تأخر', 'مكافأة عدم غياب', 'قرض على الراتب', 'عمولات بيع', 'بدل مكالمات جوال', 'حوافز', 'الراتب الصافي', 'حسم مكافأة عدم تأخر', 'حسم مكافأة عدم غياب'];
 const rows = [
   header,
-  ['1', 1000000, 'موظف تجريبي أ', 1000000, 0, 1200000, 200000, 0, 0, 0, 100000, 100000, 0, 0, 0, 0, 0, 0, 0],
+  ['1', 1000000, 'موظف تجريبي أ', 1000000, 0, 1200000, 200000, 0, 0, 0, 100000, 100000, 0, 0, 0, 0, 1000000, 0, 0],
   ['2', 0, 'موظف تجريبي ب', 1000000, 0, 1000000, 3000000, 100000, 54_500, 0, 100000, 100000, 500000, 0, 0, 0, 0, 100000, 100000],
-  ['3', 0, 'موظف تجريبي ج', 1000000, 0, 1000000, 0, 700000, 0, 347000, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  ['3', 0, 'موظف تجريبي ج', 1000000, 0, 1000000, 0, 700000, 0, 347000, 0, 0, 0, 0, 0, 0, 650000, 0, 0],
   ['المجموع النهائي', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
 ];
 const accounts = [
@@ -53,5 +54,36 @@ describe('payroll engine rules', () => {
     expect(by("موظف تجريبي ج").net).toBe(647_000);
     expect(result.payrollVoucher.some(l => l.statement.includes('سلفة'))).toBe(false);
     expect(result.totals.remaining).toBe(1_647_000);
+  });
+
+  it('compares HR net with the app net and totals absolute differences without cancellation', () => {
+    const comparisons = buildNetComparisons(result);
+    expect(comparisons).toHaveLength(3);
+    expect(comparisons.find(c => c.employee === 'موظف تجريبي أ')?.difference).toBe(0);
+    expect(comparisons.find(c => c.employee === 'موظف تجريبي ج')).toMatchObject({
+      hrNet: 650_000,
+      appNet: 647_000,
+      difference: -3_000,
+      absoluteDifference: 3_000,
+    });
+    expect(comparisons.reduce((sum, c) => sum + c.absoluteDifference, 0)).toBe(3_000);
+  });
+
+  it('ignores a blank HR net cell instead of reporting a false zero mismatch', () => {
+    const blankNetReport = parseHrRows([
+      ['رمز الموظف', 'اسم الموظف', 'الراتب الصافي', 'الراتب المقطوع'],
+      ['4', 'موظف دون صافي HR', '', 500_000],
+    ], 'blank.xlsx', 'Report');
+    const blankNetResult = computeMonth({report: blankNetReport, accounts: null, month: 1, year: 2030});
+    expect(buildNetComparisons(blankNetResult)).toHaveLength(0);
+  });
+
+  it('exports remaining dues and net comparison as exactly two sheets with live difference formulas', () => {
+    const workbook = buildRemainingDues(result, 'synthetic.xlsx');
+    expect(workbook.SheetNames).toEqual(['سند باقي المستحقات', 'فروقات HR والتطبيق']);
+    const comparisonSheet = workbook.Sheets['فروقات HR والتطبيق'];
+    expect(comparisonSheet.D6).toMatchObject({v: -3_000, f: 'C6-B6'});
+    expect(comparisonSheet.E6).toMatchObject({v: 3_000, f: 'ABS(D6)'});
+    expect(comparisonSheet.E8).toMatchObject({v: 3_000, f: 'SUM(E4:E6)'});
   });
 });
